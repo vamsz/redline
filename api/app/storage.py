@@ -94,17 +94,19 @@ def build_rollup(run_id: uuid.UUID):
                      settings={"max_threads": 2, "max_bytes_before_external_group_by": 1_000_000_000})
 
 
-# Time-series codecs: timestamps are near-regular (DoubleDelta), values change slowly (Gorilla). Measured on a real
-# 103.7 M-sample run: 902 → 535 MiB (-41 %). Existing parts keep their old codec until merged or OPTIMIZEd.
-T_CODEC, V_CODEC = "DoubleDelta, ZSTD(1)", "Gorilla, ZSTD(1)"
+# Time-series codecs. Real sensor clocks jitter, which defeats DoubleDelta; plain Delta + ZSTD(3) stores the jitter
+# compactly. Measured on 28.8 M real samples (avionics bench, multirotor, sea trials), bits per sample:
+# t 20.6 (DoubleDelta,ZSTD1) -> 13.8, v 12.6 (Gorilla,ZSTD1) -> 12.0; table -22 %, same insert time (ZSTD(6): -3 % more,
+# merges 2x slower). Existing parts keep their old codec until merged or OPTIMIZEd.
+T_CODEC, V_CODEC = "Delta(8), ZSTD(3)", "ZSTD(3)"
 
 
 def _ensure_codecs(c):
-    """Tables created before the codecs: switch the columns (metadata only; new parts use the codecs)."""
+    """Tables created with older codecs: switch the columns (metadata only; new parts use the codecs)."""
     have = dict(c.query("SELECT name, compression_codec FROM system.columns WHERE database = currentDatabase() "
                         "AND table = 'samples' AND name IN ('t', 'v')").result_rows)
     for col, typ, codec in (("t", "DateTime64(9)", T_CODEC), ("v", "Float64", V_CODEC)):
-        if "DoubleDelta" not in have.get(col, "") and "Gorilla" not in have.get(col, ""):
+        if have.get(col) != f"CODEC({codec})":
             c.command(f"ALTER TABLE samples MODIFY COLUMN {col} {typ} CODEC({codec})")
 
 
