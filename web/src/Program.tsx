@@ -80,7 +80,31 @@ export function ProgramDetail({ id, tab, me }: { id: string; tab?: string; me?: 
       {active === "devices" && <DevicesTab programId={id} canWrite={canWrite} />}
       {active === "connections" && <Connections programId={id} canWrite={canWrite} canAdmin={canPlan} />}
       {active === "members" && <Members programId={id} canManage={canPlan} />}
+      {active === "members" && isAdmin && program.data && <DeleteProgram program={program.data} />}
     </>
+  );
+}
+
+/** Org admins only: removes the program's runs, samples, raw files and records. The audit log keeps the record. */
+function DeleteProgram({ program }: { program: Program }) {
+  const qc = useQueryClient();
+  const [typed, setTyped] = useState("");
+  const del = useMutation({
+    mutationFn: () => api<{ runs: number }>(`/programs/${program.id}?confirm=${encodeURIComponent(typed)}`, { method: "DELETE" }),
+    onSuccess: (r) => { toast(`Deleted ${program.name} and its ${r.runs} run${r.runs === 1 ? "" : "s"}`); qc.invalidateQueries({ queryKey: ["programs"] }); go("/programs"); },
+    onError: (e) => toast(e.message, "err"),
+  });
+  return (
+    <section className="glass card danger-zone">
+      <h3>Delete program</h3>
+      <p className="muted small">Removes every run (samples and raw files), test plan, finding and setting of this program. It can't be undone; the audit log keeps who deleted what. Type <b>{program.name}</b> to confirm.</p>
+      <div className="row">
+        <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={program.name} aria-label="Program name to confirm" />
+        <button className="btn danger" disabled={typed !== program.name || del.isPending} onClick={() => del.mutate()}>
+          {del.isPending ? "Deleting…" : "Delete program"}
+        </button>
+      </div>
+    </section>
   );
 }
 

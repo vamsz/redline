@@ -26,6 +26,15 @@ class FakeStores:
     def delete_run_samples(self, run_id):
         self.samples = {k: v for k, v in self.samples.items() if k[0] != run_id}
 
+    def purge_runs(self, run_ids, raw_keys, raw_prefixes, derived_keys):
+        ids = {str(r) for r in run_ids}
+        self.samples = {k: v for k, v in self.samples.items() if str(k[0]) not in ids}
+        derived = {"derived/" + d for d in derived_keys}
+        gone = [k for k in self.objects if k in raw_keys or k in derived or k.startswith(tuple(raw_prefixes))]
+        for k in gone:
+            del self.objects[k]
+        return len(gone)
+
     def insert_samples(self, run_id, channel_id, t_ns, v):
         import numpy as np
         key = (run_id, channel_id)
@@ -79,8 +88,9 @@ class FakeStores:
 @pytest.fixture
 def stores(monkeypatch):
     f = FakeStores()
-    for name in ("put_raw", "get_raw", "delete_run_samples", "insert_samples", "downsample", "fetch_channel",
-                 "delete_channel_samples", "insert_many", "window_stats", "values_at", "put_derived", "get_derived"):
+    for name in ("put_raw", "get_raw", "delete_run_samples", "purge_runs", "insert_samples", "downsample",
+                 "fetch_channel", "delete_channel_samples", "insert_many", "window_stats", "values_at", "put_derived",
+                 "get_derived"):
         monkeypatch.setattr(storage, name, getattr(f, name))
     f.refreshes = []
     monkeypatch.setattr(worker, "enqueue",

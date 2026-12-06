@@ -116,6 +116,25 @@ def get_raw(key: str, path: str):
     minio().fget_object(RAW_BUCKET, key, path)
 
 
+def purge_runs(run_ids: list[uuid.UUID], raw_keys: list[str], raw_prefixes: list[str], derived_keys: list[str]) -> int:
+    """Admin delete: the runs' samples + rollups (ClickHouse mutation, async: space returns as parts are rewritten),
+    every version of their raw objects (the raw bucket is versioned by object lock) and derived files.
+    Returns how many raw object versions were removed."""
+    for i in range(0, len(run_ids), 500):
+        for table in ("samples", "samples_minmax"):
+            ch().command(f"ALTER TABLE {table} DELETE WHERE run_id IN {{ids:Array(UUID)}}",
+                         parameters={"ids": [str(r) for r in run_ids[i:i + 500]]})
+    m, n = minio(), 0
+    for key, recursive in [(k, False) for k in raw_keys] + [(p, True) for p in raw_prefixes]:
+        for o in m.list_objects(RAW_BUCKET, prefix=key, recursive=recursive, include_version=True):
+            if recursive or o.object_name == key:
+                m.remove_object(RAW_BUCKET, o.object_name, version_id=o.version_id)
+                n += 1
+    for k in derived_keys:
+        m.remove_object(DERIVED_BUCKET, k)  # absent key: S3 delete is a no-op
+    return n
+
+
 def delete_run_samples(run_id: uuid.UUID):
     """Re-ingest starts clean. A first ingest has nothing to delete, and a lightweight DELETE costs 1-6 s on a large
     table even when nothing matches, so check first (primary-key lookup, milliseconds)."""

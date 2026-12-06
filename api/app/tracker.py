@@ -65,7 +65,8 @@ def progress(db: Session, program_id: uuid.UUID) -> dict:
         _aware(c)
         for c in db.scalars(select(Run.created_at).where(Run.program_id == program_id, Run.created_at >= since))
     ]
-    monday = date.today() - timedelta(days=date.today().weekday())
+    today = datetime.now(UTC).date()  # run times are UTC: weeks must be too (local date broke Monday mornings in IST)
+    monday = today - timedelta(days=today.weekday())
     weeks = [monday - timedelta(weeks=k) for k in range(11, -1, -1)]
     weekly = [sum(w <= c.date() < w + timedelta(days=7) for c in created) for w in weeks]
     return {

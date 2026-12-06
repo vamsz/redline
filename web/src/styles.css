@@ -824,3 +824,6 @@ main > .wb-panel { margin-bottom: 12px; }
 .sector-opt { display: grid; gap: 4px; text-align: left; padding: 14px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--panel); color: inherit; cursor: pointer; }
 .sector-opt:hover, .sector-opt:focus-visible { border-color: var(--ink); background: var(--glass-hover); }
 .sector-switch { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: 0.06em; padding: 4px 6px; max-width: 150px; }
+
+.danger-zone { border-color: rgba(255, 69, 58, 0.35); margin-top: 16px; }
+.danger-zone h3 { color: var(--fail); margin: 0 0 6px; }

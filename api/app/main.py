@@ -649,6 +649,7 @@ from . import (  # noqa: E402
     live,
     maritime,
     procedures,
+    purge,
     rangetest,
     share,
     staticfire,
@@ -681,6 +682,7 @@ app.include_router(defense.router)
 app.include_router(autonomy.router)
 app.include_router(maritime.router)
 app.include_router(run_health.router)
+app.include_router(purge.router)
 
 
 @app.get("/metrics", include_in_schema=False)

@@ -3,7 +3,6 @@ checksum → dedupe → immutable raw object → run row. Caller audits, commits
 
 import hashlib
 import io
-import re
 import uuid
 
 from sqlalchemy import select
@@ -55,8 +54,10 @@ def store_run(db: Session, *, org_id: uuid.UUID, program_id: uuid.UUID, user_id:
     run = Run(id=uuid.uuid4(), org_id=org_id, program_id=program_id, name=(name or filename.rsplit(".", 1)[0])[:200],
               filename=filename[:255], format=fmt, sha256=sha, size_bytes=size, status="queued", error="",
               sample_count=0, created_by=user_id, meta=meta or None)
-    run.object_key = f"{org_id}/{program_id}/{run.id}/{re.sub(r'[^A-Za-z0-9._-]', '_', filename)}"
-    storage.put_raw(run.object_key, fileobj, size, sha)
+    # raw files are stored once per org by content: the same bytes uploaded to another program cost no space
+    run.object_key = f"{org_id}/sha256/{sha}"
+    if not db.scalar(select(Run.id).where(Run.org_id == org_id, Run.object_key == run.object_key).limit(1)):
+        storage.put_raw(run.object_key, fileobj, size, sha)
     if dbc_bytes:
         run.dbc_key = f"{org_id}/{program_id}/{run.id}/decode.dbc"
         storage.put_raw(run.dbc_key, io.BytesIO(dbc_bytes), len(dbc_bytes), hashlib.sha256(dbc_bytes).hexdigest())
@@ -68,6 +69,5 @@ def store_run(db: Session, *, org_id: uuid.UUID, program_id: uuid.UUID, user_id:
         winner = db.scalar(select(Run).where(Run.program_id == program_id, Run.sha256 == sha))
         if winner is None:
             raise
-        # ponytail: our raw copy stays orphaned in the immutable bucket; a lifecycle sweep can reclaim it later
-        return winner, True
+        return winner, True  # same content key: nothing orphaned
     return run, False

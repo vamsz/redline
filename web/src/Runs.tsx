@@ -430,6 +430,7 @@ export function RunView({ id, canWriteFor, me }: { id: string; canWriteFor: (pro
             )}
             <RunMeta run={r} canWrite={canWriteFor(r.program_id)} />
             {canWriteFor(r.program_id) && r.format !== "live" && <Reparse run={r} />}
+            {me?.roles.includes("org_admin") && r.status !== "live" && <DeleteRun run={r} />}
             {r.tmats && <TmatsPanel text={r.tmats} />}
             <VideoAttach runId={r.id} canWrite={canWriteFor(r.program_id)} cursor={cursor} />
           </>}
@@ -473,6 +474,24 @@ function Reparse({ run }: { run: RunDetail }) {
         {busy ? "Re-parsing…" : "Re-parse"}
       </button>
       <span className="muted small">Rebuilds channels and checks from the stored raw file (sha256 {run.sha256.slice(0, 12)}…). Use after importing an ICD or a DBC change.</span>
+    </div>
+  );
+}
+
+/** Org admins only: the run's samples, raw file (unless another run has the same bytes) and records go; audited. */
+function DeleteRun({ run }: { run: RunDetail }) {
+  const qc = useQueryClient();
+  const del = useMutation({
+    mutationFn: () => api(`/runs/${run.id}`, { method: "DELETE" }),
+    onSuccess: () => { toast(`Deleted ${run.name}`); qc.invalidateQueries({ queryKey: ["runs", run.program_id] }); go(`/programs/${run.program_id}/runs`); },
+    onError: (e) => toast(e.message, "err"),
+  });
+  return (
+    <div className="row reparse">
+      <button className="btn danger small" disabled={del.isPending} onClick={() => { if (confirm(`Delete ${run.name}? Its samples, raw file and records are removed for good (the audit log keeps the record).`)) del.mutate(); }}>
+        {del.isPending ? "Deleting…" : "Delete run"}
+      </button>
+      <span className="muted small">Org admin only. Findings that pointed at this run stay, without the link.</span>
     </div>
   );
 }
