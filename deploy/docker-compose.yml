@@ -56,7 +56,9 @@ services:
     environment:
       CLICKHOUSE_USER: redline
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set in deploy/.env}
-    volumes: [ch:/var/lib/clickhouse]
+    volumes:
+      - ch:/var/lib/clickhouse
+      - ./clickhouse/redline.xml:/etc/clickhouse-server/config.d/redline.xml:ro  # no unbounded internal logs
     ports: ["127.0.0.1:8123:8123"]  # dev access from host only
     ulimits:
       nofile: { soft: 262144, hard: 262144 }

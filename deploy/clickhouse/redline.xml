@@ -1,0 +1,18 @@
+<!-- REDline: ClickHouse's own diagnostic tables grow forever by default (4.2 GB after a few weeks on one laptop).
+     Keep only the query log (slow-plot debugging), 7 days; drop the rest. Security/audit logs live in Postgres
+     (audit_log), not here, so CERT-In retention is unaffected. -->
+<clickhouse>
+    <logger>
+        <level>warning</level>
+    </logger>
+    <query_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </query_log>
+    <text_log remove="1"/>
+    <trace_log remove="1"/>
+    <metric_log remove="1"/>
+    <asynchronous_metric_log remove="1"/>
+    <processors_profile_log remove="1"/>
+    <query_views_log remove="1"/>
+    <part_log remove="1"/>
+</clickhouse>

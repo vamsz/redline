@@ -115,6 +115,7 @@ def main():
     for f in ("docker-compose.yml", "backup.py", "kc.py"):
         shutil.copy(HERE / f, out / f)
     shutil.copytree(HERE / "keycloak", out / "keycloak", dirs_exist_ok=True)
+    shutil.copytree(HERE / "clickhouse", out / "clickhouse", dirs_exist_ok=True)
     if (HERE / "postgres").exists():
         shutil.copytree(HERE / "postgres", out / "postgres", dirs_exist_ok=True)
     compose = (out / "docker-compose.yml").read_text(encoding="utf-8")
