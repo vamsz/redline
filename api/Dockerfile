@@ -1,8 +1,21 @@
 # Release image: the `app` package ships as ONE native extension compiled by Nuitka. No .py source of ours is in
 # any layer (the deps stage never sees app/), and the last RUN fails the build if a .py file slips in.
+# ffmpeg: STANAG 4609 transport streams are remuxed (stream copy, no re-encode) to MP4 so browsers can play them.
+# Built with only that path (mpegts in, mp4 out, video parsers + decoders for probing): ~5 MB instead of Debian's
+# 457 MB ffmpeg with every codec and X11/GPU library. Tarball pinned by SHA-256 (PGP-verified against the FFmpeg
+# release signing key FCF986EA15E6E293A5644F10B4322F04D67658D8 when the pin was set).
+FROM python:3.12-slim AS ffmpeg
+ARG FFMPEG=7.1.6 FFMPEG_SHA256=d1406dea139dba8b99409d78222272fe25fe30cc5dad7e11c70874f45e4ed17f
+RUN apt-get update && apt-get install -y --no-install-recommends gcc make libc6-dev xz-utils \
+ && python -c "import urllib.request as u; u.urlretrieve('https://ffmpeg.org/releases/ffmpeg-$FFMPEG.tar.xz', 'f.txz')" \
+ && echo "$FFMPEG_SHA256  f.txz" | sha256sum -c && tar xf f.txz && cd ffmpeg-$FFMPEG \
+ && ./configure --prefix=/opt/ffmpeg --disable-everything --disable-autodetect --disable-doc --disable-network \
+      --disable-ffplay --disable-ffprobe --disable-x86asm --enable-protocol=file --enable-demuxer=mpegts \
+      --enable-muxer=mp4 --enable-parser=h264,hevc,mpegvideo --enable-decoder=h264,hevc,mpeg2video \
+ && make -j"$(nproc)" && make install
+
 FROM python:3.12-slim AS deps
-# ffmpeg: STANAG 4609 transport streams are remuxed (stream copy, no re-encode) to MP4 so browsers can play them
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+COPY --from=ffmpeg /opt/ffmpeg/bin/ffmpeg /usr/local/bin/ffmpeg
 WORKDIR /app
 COPY pyproject.toml constraints.txt ./
 RUN python -c "import tomllib;print('\n'.join(tomllib.load(open('pyproject.toml','rb'))['project']['dependencies']))" > req.txt \
