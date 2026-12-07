@@ -34,6 +34,7 @@ router = APIRouter()
 
 MIN_N = 50  # fewer samples than this: no statistics worth stating
 SCAN_BUDGET = 60_000_000  # ponytail: samples fetched per scan; past it, the largest channels are skipped (noted)
+FETCH_ROWS = 2_000_000  # rows per ClickHouse read during a scan (one query for all 60M peaked at ~3 GB: OOM)
 HISTORY_RUNS = 10
 _SKIP = re.compile(r"(timestamp|time_?usec|time_?boot|time_?ms|timeus|timems|uptime|_count\b|counter|\.seq$|"
                    r"lineno|\.time$|\bstak|\.sec$|\.nsec$|\.week$|\.gms$|\.gwk$|"
@@ -311,7 +312,14 @@ def run_scan(db: Session, run: Run) -> dict:
             continue
         pick.append(c)
         used += c.sample_count
-    data = storage.fetch_channels(run.id, [c.id for c in pick])
+    data, batch, n = {}, [], 0  # ~2M rows per query: few round trips, raw rows (32 B each) never all in memory
+    for c in pick + [None]:
+        if batch and (c is None or n + c.sample_count > FETCH_ROWS):
+            data.update(storage.fetch_channels(run.id, batch))
+            batch, n = [], 0
+        if c is not None:
+            batch.append(c.id)
+            n += c.sample_count
     series = {c.name: (*data[str(c.id)], c.unit) for c in pick if str(c.id) in data}
     history, hist_ids = _history(db, run)
     res = scan(series, (run.meta or {}).get("events", []), history, run.t_start_ns)

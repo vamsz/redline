@@ -12,7 +12,10 @@
 - Migration 0023: CSV templates + calibration certs cascade with their program (deleted programs left
   "org-wide" templates that skipped the Mapping Wizard). Orphan templates removed.
   Note: orphan certs from before can't be told apart from real org-wide ones — check Settings > Calibration.
-- Tests: 320 pass (new: refresh coalescing, pending scan, quantiles, program-delete leak). e2e edge/video/wizard green.
+- Scan reads ClickHouse in ~2M-row batches: one query for a 60M-sample run peaked ~3 GB and OOM-killed the API;
+  now 1.6 GB peak on the largest real run (67.7M samples, 19 s).
+- Tests: 321 pass (new: refresh coalescing, pending scan, quantiles, bounded batches, program-delete leak).
+  e2e: all 23 specs green (analyst + agents need the GPU model, run later).
 
 ## 2026-12-07 (5) — Hardening: on-prem names, sources stay current
 - URL guard: `*.local` names allowed (range LAN servers like `jira.range.local`); the resolved address still decides
