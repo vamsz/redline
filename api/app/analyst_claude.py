@@ -15,18 +15,25 @@ import anthropic
 
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
 EFFORT = os.environ.get("CLAUDE_EFFORT", "medium")  # Opus 5.5's own default, set explicitly
-_client: anthropic.Anthropic | None = None
+_clients: dict[str, anthropic.Anthropic] = {}
 
 
 def available() -> bool:
     return bool(os.environ.get("ANTHROPIC_API_KEY"))
 
 
-def _get() -> anthropic.Anthropic:
-    global _client
-    if _client is None:
-        _client = anthropic.Anthropic(timeout=180.0)
-    return _client
+def _get(api_key: str | None = None) -> anthropic.Anthropic:
+    """The site's key (ANTHROPIC_API_KEY) or an org's own key; one client per key."""
+    k = api_key or ""
+    if k not in _clients:
+        _clients[k] = anthropic.Anthropic(api_key=api_key, timeout=180.0) if api_key else anthropic.Anthropic(
+            timeout=180.0)
+    return _clients[k]
+
+
+def check(api_key: str) -> None:
+    """Cheap authenticated call; raises anthropic.APIError if the key is refused."""
+    _get(api_key).models.list(limit=1)
 
 
 def to_claude(messages: list[dict], tools: list[dict]) -> tuple[str, list[dict], list[dict]]:
@@ -64,10 +71,10 @@ def _echo(blocks: list[dict]) -> list[dict]:
     return [b for i, b in enumerate(blocks) if i >= cut or b.get("type") not in drop]
 
 
-def chat(messages: list[dict], tools: list[dict]) -> dict:
+def chat(messages: list[dict], tools: list[dict], api_key: str | None = None, model: str | None = None) -> dict:
     system, conv, ctools = to_claude(messages, tools)
-    r = _get().beta.messages.create(
-        model=MODEL,
+    r = _get(api_key).beta.messages.create(
+        model=model or MODEL,
         max_tokens=16000,
         system=system,
         messages=conv,

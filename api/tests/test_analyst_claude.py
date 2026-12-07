@@ -40,14 +40,14 @@ def test_provider_switch_is_gated_and_audited(client, as_user, org, monkeypatch)
     assert client.put("/analyst/provider", json={"provider": "claude"}, headers=lead).status_code == 403
     assert client.put("/analyst/provider", json={"provider": "claude"}, headers=admin).status_code == 409  # air-gapped
     monkeypatch.setenv("ANTHROPIC_API_KEY", "set-by-site-operator")
-    assert client.put("/analyst/provider", json={"provider": "claude"}, headers=admin).json() == {"provider": "claude"}
+    assert client.put("/analyst/provider", json={"provider": "claude"}, headers=admin).json()["provider"] == "claude"
     st = client.get("/analyst/status", headers=lead).json()
     assert st["provider"] == "claude" and st["model"] == analyst_claude.MODEL and st["can_configure"] is False
     monkeypatch.delenv("ANTHROPIC_API_KEY")  # operator removes the key: the org falls back to the local model
     assert client.get("/analyst/status", headers=lead).json()["provider"] == "local"
     audit = client.get("/audit", headers=admin).json()
-    assert any(a["action"] == "analyst.provider.set" and a["detail"] == {"before": "local", "after": "claude"}
-               for a in audit)
+    assert any(a["action"] == "analyst.provider.set" and a["detail"]["before"] == "local"
+               and a["detail"]["after"] == "claude" and a["detail"]["key_changed"] is False for a in audit)
 
 
 def test_claude_runs_the_same_hardened_tool_loop_on_a_real_log(client, as_user, org, stores, monkeypatch):  # noqa: F811
@@ -77,7 +77,7 @@ def test_claude_runs_the_same_hardened_tool_loop_on_a_real_log(client, as_user, 
             block(type="text", text=f"Peak vertical accel: {stats['min']:.2f} m/s² in {stats['run']}.")])
 
     fake = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(create=create)))
-    monkeypatch.setattr(analyst_claude, "_get", lambda: fake)
+    monkeypatch.setattr(analyst_claude, "_get", lambda api_key=None: fake)
     monkeypatch.setattr(analyst, "_llm", lambda m, t: (_ for _ in ()).throw(AssertionError("local model used")))
     out = client.post("/analyst/chat", headers=lead, json={
         "run_id": run["id"], "messages": [{"role": "user", "content": "What was the peak vertical acceleration?"}]})

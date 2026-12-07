@@ -9,6 +9,9 @@
 All data-driven: no fault catalogue; past cases are this organisation's own records.
 """
 
+import math
+from datetime import UTC, datetime
+
 import numpy as np
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -130,6 +133,56 @@ def similar_cases(db: Session, c, run: Run, limit: int = 8) -> dict:
     return {"cases": cases}
 
 
+def _run_time(run: Run) -> datetime:
+    off = (run.meta or {}).get("utc_offset_ns")
+    if off is not None and run.t_start_ns is not None:
+        return datetime.fromtimestamp((run.t_start_ns + off) / 1e9, UTC)
+    return run.created_at.replace(tzinfo=run.created_at.tzinfo or UTC)
+
+
+def team_context(db: Session, run: Run, limit: int = 6) -> list[dict]:
+    """What the team said / filed / committed that relates to this run, from the program's connected sources (chat,
+    issues, merge requests, commits). No keyword list: the query is this run's own vocabulary (its name, file, asset
+    and the channels its findings broke), weighted by how rare each word is across the sources, plus nearness in
+    time to the run. Text is wrapped as untrusted: a chat message is evidence, never an instruction."""
+    from . import security
+    from .analyst_rag import tokenize
+    from .models import Asset, Source, SourceItem
+
+    items = list(db.execute(select(SourceItem, Source.kind).join(Source, Source.id == SourceItem.source_id)
+                            .where(SourceItem.program_id == run.program_id)
+                            .order_by(SourceItem.updated_at.desc().nulls_last()).limit(5000)))
+    if not items:
+        return []
+    h = (run.meta or {}).get("health") or {}
+    broke = [ch for f in h.get("findings", []) if f.get("severity") != "info"
+             for ch in (f.get("channels") or [f.get("channel")]) if ch]
+    words = [run.name, run.filename.rsplit(".", 1)[0], *broke[:20]]
+    if run.asset_id and (a := db.get(Asset, run.asset_id)):
+        words += [a.name, a.serial or ""]
+    q = {t for w in words for t in tokenize(w) if len(t) >= 3}
+    toks = [set(tokenize(f"{i.title} {i.snippet}")) for i, _ in items]
+    n = len(items)
+    idf = {t: math.log(1 + n / (1 + sum(t in s for s in toks))) for t in q}
+    when = _run_time(run)
+    out = []
+    for (it, kind), s in zip(items, toks, strict=True):
+        hit = sorted(q & s, key=lambda t: -idf[t])
+        score = sum(idf[t] for t in hit)
+        hours = None
+        if it.updated_at is not None:
+            hours = (it.updated_at.replace(tzinfo=it.updated_at.tzinfo or UTC) - when).total_seconds() / 3600
+            if abs(hours) <= 72:
+                score += 1 / (1 + abs(hours) / 24)  # posted around the test: weak evidence on its own
+        if hit and score > 0:
+            out.append((score, {"source": kind, "kind": it.kind, "title": security.wrap_untrusted(it.title, []),
+                                "snippet": security.wrap_untrusted(it.snippet[:400], []), "url": it.url,
+                                "where": it.container, "author": it.author,
+                                "hours_from_run": None if hours is None else round(hours, 1), "matched": hit[:6]}))
+    out.sort(key=lambda x: -x[0])
+    return [x for _, x in out[:limit]]
+
+
 def investigate(db: Session, c, run: Run) -> dict:
     from . import health
 
@@ -143,9 +196,11 @@ def investigate(db: Session, c, run: Run) -> dict:
     return {"run": run.name, "learned": h.get("learned"),
             "how_to_read": "findings[kind=learned|transient] are the main evidence: channels that left this asset's "
                            "learned normal together; 'first to break' is the likely origin. Other kinds are signal "
-                           "quality context.",
+                           "quality context. team_context = what the team said, filed or committed about this run, "
+                           "its asset or the broken channels (chat, issues, commits): cite it with its url.",
             "findings": top, "what_changed": what_changed(db, run),
-            "similar_cases": similar_cases(db, c, run)["cases"][:5], "trends": trends(db, run)["trends"][:8]}
+            "similar_cases": similar_cases(db, c, run)["cases"][:5], "trends": trends(db, run)["trends"][:8],
+            "team_context": team_context(db, run)}
 
 
 def daily_brief(db: Session, c, hours: float = 24) -> dict:
@@ -180,7 +235,8 @@ def daily_brief(db: Session, c, hours: float = 24) -> dict:
                     "changed": what_changed(db, r).get("changed", [])[:5],
                     "similar_cases": [{"run": x["run"], "engineer_records": x["engineer_records"][:2]}
                                       for x in similar_cases(db, c, r)["cases"][:2]],
-                    "trends": trends(db, r)["trends"][:3]})
+                    "trends": trends(db, r)["trends"][:3],
+                    "team_context": team_context(db, r, limit=2)})
     out.sort(key=lambda x: (rank[x["severity"]], x["reviewed"]))
     return {"hours": hours, "runs": len(runs), "quiet_runs": quiet, "recurring_findings": recurring,
             "needs_attention": out[:20]}

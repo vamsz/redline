@@ -277,6 +277,11 @@ def run_tool(name: str, args: dict, c: Ctx, db: Session, flags_out: list[str] | 
                 for ch in res["channels"]
             ],
             "assets": res["assets"],
+            "source_items": [  # chat / issues / code from connected sources
+                {**i, "title": security.wrap_untrusted(i["title"], flags),
+                 "snippet": security.wrap_untrusted(i["snippet"], flags)}
+                for i in res.get("items", [])
+            ],
         }
     if name == "search_specs":
         pid = _uuid(args["program_id"], "program_id") if args.get("program_id") else None
@@ -666,15 +671,18 @@ class AskIn(BaseModel):
     run_id: uuid.UUID | None = None
 
 
-def _llm(messages: list[dict], tools: list[dict]) -> dict:
+def _llm(messages: list[dict], tools: list[dict], url: str = "", model: str = "", key: str = "") -> dict:
+    """OpenAI-compatible chat: the site's local model server, or an org's own external endpoint (url+model+key)."""
     # max_tokens: a long list in a tool result can make a small model write for minutes; answers are short bullets
-    req_body = {"model": LLM_MODEL, "messages": messages, "tools": tools, "temperature": 0.1, "max_tokens": 1200}
-    if LLM_REASONING:
+    req_body = {"model": model or LLM_MODEL, "messages": [{k: v for k, v in m.items() if k != "_raw"}
+                                                           for m in messages],
+                "tools": tools, "temperature": 0.1, "max_tokens": 1200}
+    if LLM_REASONING and not key:  # local reasoning switch; external APIs reject unknown values
         req_body["reasoning_effort"] = LLM_REASONING
     body = json.dumps(req_body).encode()
     req = urllib.request.Request(
-        f"{LLM_URL.rstrip('/')}/chat/completions", data=body, headers={"content-type": "application/json"}
-    )
+        f"{(url or LLM_URL).rstrip('/')}/chat/completions", data=body,
+        headers={"content-type": "application/json", **({"authorization": f"Bearer {key}"} if key else {})})
     for attempt in range(3):  # a model server that is still loading the weights answers 5xx for a few seconds
         try:
             with urllib.request.urlopen(req, timeout=180) as r:
@@ -721,9 +729,35 @@ def _get_owned_session(db: Session, c: Ctx, session_id: uuid.UUID) -> AnalystSes
     return s
 
 
+def _external_allowed() -> bool:
+    from .connections import INTERNET  # CONNECTORS_INTERNET=0 on air-gapped installs: nothing may leave the site
+
+    return INTERNET
+
+
 def _cloud(c: Ctx) -> bool:
-    """Claude only when the site allows it (API key present) AND this org's admin switched to it."""
-    return c.org.ai_provider == "claude" and analyst_claude.available()
+    """Claude only when this org's admin switched to it AND a key exists: the org's own (internet allowed) or the
+    site operator's ANTHROPIC_API_KEY."""
+    return c.org.ai_provider == "claude" and (analyst_claude.available() or (
+        bool(c.org.ai_key_enc) and _external_allowed()))
+
+
+def provider(c: Ctx):
+    """(kind, chat function, model) for this org. Every AI feature (Analyst, MCP-driven agents, investigations)
+    goes through here, so one admin setting decides where data may go."""
+    from .sources import unseal
+
+    org = c.org
+    if _cloud(c):
+        key = unseal(org.ai_key_enc, org.id) if org.ai_key_enc else None
+        model = org.ai_model or analyst_claude.MODEL
+        return "claude", lambda m, t: analyst_claude.chat(m, t, api_key=key, model=model), model
+    if org.ai_provider == "openai" and org.ai_key_enc and org.ai_base_url and _external_allowed():
+        key = unseal(org.ai_key_enc, org.id)
+        return "openai", lambda m, t: _llm(m, t, url=org.ai_base_url, model=org.ai_model, key=key), org.ai_model
+    if not LLM_URL:
+        raise HTTPException(503, "AI Analyst is offline: set LLM_URL to a local model server")
+    return "local", _llm, LLM_MODEL
 
 
 def _local_status() -> dict:
@@ -743,11 +777,18 @@ def _local_status() -> dict:
 
 @router.get("/analyst/status")
 def analyst_status(c: Ctx = Depends(ctx)):
-    base = {"provider": "claude" if _cloud(c) else "local", "org_provider": c.org.ai_provider,
-            "cloud_available": analyst_claude.available(), "can_configure": "org_admin" in c.roles}
-    if _cloud(c):
-        return {**base, "online": True, "model": analyst_claude.MODEL, "reason": None}
-    return {**base, **_local_status()}
+    o = c.org
+    ext = _external_allowed()
+    base = {"org_provider": o.ai_provider, "cloud_available": analyst_claude.available() or ext,
+            "external_allowed": ext, "can_configure": "org_admin" in c.roles,
+            "org_model": o.ai_model, "org_base_url": o.ai_base_url, "org_key_set": bool(o.ai_key_enc)}
+    try:
+        kind, _, model = provider(c)
+    except HTTPException as e:
+        return {**base, "provider": "local", "online": False, "model": None, "reason": e.detail}
+    if kind != "local":
+        return {**base, "provider": kind, "online": True, "model": model, "reason": None}
+    return {**base, "provider": "local", **_local_status()}
 
 
 @router.get("/analyst/problems")
@@ -760,21 +801,64 @@ def problems(hours: float = 24, c: Ctx = Depends(ctx), db: Session = Depends(get
 
 
 class ProviderIn(BaseModel):
-    provider: str = Field(pattern="^(local|claude)$")
+    provider: str = Field(pattern="^(local|claude|openai)$")
+    base_url: str = Field("", max_length=1000)  # openai: https://api.openai.com/v1, Azure, Gemini, Mistral, vLLM…
+    model: str = Field("", max_length=200)
+    api_key: str = Field("", max_length=4000)  # empty = keep the stored key
 
 
 @router.put("/analyst/provider")
 def set_provider(body: ProviderIn, c: Ctx = Depends(ctx), db: Session = Depends(get_db)):
-    """Org Admin only. Switching to "claude" sends questions and the tool results the Analyst reads (run data) to
-    Anthropic's API; it is refused on sites whose operator has not set ANTHROPIC_API_KEY (air-gapped installs)."""
+    """Org Admin only. "claude" / "openai" send questions and the tool results the Analyst reads (run data) to that
+    provider. Refused on air-gapped installs (CONNECTORS_INTERNET=0), except Claude through the site operator's own
+    ANTHROPIC_API_KEY. A new key is checked with one cheap call before it is sealed and stored; it is never returned."""
+    from .connections import check_url
+    from .sources import seal
+
     c.require("org_admin")
-    if body.provider == "claude" and not analyst_claude.available():
-        raise HTTPException(409, "cloud AI is not enabled on this installation (ANTHROPIC_API_KEY is not set)")
     org = db.get(Org, c.org.id)
+    key = body.api_key.strip()
+    if not key and org.ai_provider != body.provider:  # one key slot: never send one provider's key to another
+        if body.provider == "openai":
+            raise HTTPException(422, "enter the API key for this provider")
+        org.ai_key_enc = ""
+    if body.provider == "openai":
+        if not _external_allowed():
+            raise HTTPException(409, "external AI is disabled on this installation (air-gapped)")
+        base, model = body.base_url.strip().rstrip("/"), body.model.strip()
+        if not base or not model or not (key or org.ai_key_enc):
+            raise HTTPException(422, "an OpenAI-compatible provider needs base URL, model and API key")
+        try:
+            check_url(base)
+            if key:  # prove the key before storing it
+                req = urllib.request.Request(f"{base}/models", headers={"authorization": f"Bearer {key}"})
+                urllib.request.urlopen(req, timeout=20).close()
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+        except urllib.error.HTTPError as e:
+            raise HTTPException(422, f"the provider refused the key (HTTP {e.code})") from None
+        except (urllib.error.URLError, OSError) as e:
+            raise HTTPException(422, f"cannot reach {base}: {e}") from None
+        org.ai_base_url, org.ai_model = base, model
+    elif body.provider == "claude":
+        if key:
+            if not _external_allowed():
+                raise HTTPException(409, "external AI is disabled on this installation (air-gapped)")
+            try:
+                analyst_claude.check(key)
+            except anthropic.APIError as e:
+                raise HTTPException(422, f"Anthropic refused the key: {getattr(e, 'message', e)}") from None
+        elif not (analyst_claude.available() or (org.ai_key_enc and _external_allowed())):
+            raise HTTPException(409, "cloud AI needs an Anthropic API key (yours, or the site's ANTHROPIC_API_KEY)")
+        org.ai_base_url, org.ai_model = "", body.model.strip()
+    if key and body.provider != "local":
+        org.ai_key_enc = seal(key, org.id)
     before, org.ai_provider = org.ai_provider, body.provider
-    c.audit(db, "analyst.provider.set", "org", org.id, before=before, after=body.provider)
+    c.audit(db, "analyst.provider.set", "org", org.id, before=before, after=body.provider, model=org.ai_model,
+            base_url=org.ai_base_url, key_changed=bool(key))
     db.commit()
-    return {"provider": body.provider}
+    return {"provider": body.provider, "model": org.ai_model, "base_url": org.ai_base_url,
+            "key_set": bool(org.ai_key_enc)}
 
 
 @router.get("/analyst/sessions")
@@ -833,10 +917,8 @@ def _execute_turn(
 ) -> dict:
     if not security.ANALYST_LIMITER.allow(f"{c.org.id}:{c.user.id}"):
         raise HTTPException(429, "AI Analyst rate limit exceeded; please wait a moment")
-    cloud = _cloud(c)
-    if not cloud and not LLM_URL:
-        raise HTTPException(503, "AI Analyst is offline: set LLM_URL to a local model server")
-    llm, model = (analyst_claude.chat, analyst_claude.MODEL) if cloud else (_llm, LLM_MODEL)
+    kind, llm, model = provider(c)
+    cloud = kind == "claude"
 
     session: AnalystSession | None = None
     history: list[dict] = []
@@ -963,7 +1045,7 @@ def _execute_turn(
         tools=[t["tool"] for t in trace],
         tools_called=[t["tool"] for t in trace],
         grounding=grounding,
-        provider="claude" if cloud else "local",
+        provider=kind,
         model=model,
     )
     db.commit()
@@ -976,7 +1058,7 @@ def _execute_turn(
         "grounding": grounding,
         "suggested_workbook": suggested_workbook,
         "model": model,
-        "provider": "claude" if cloud else "local",
+        "provider": kind,
     }
 
 
