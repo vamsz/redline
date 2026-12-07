@@ -369,6 +369,43 @@ class Source(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class Agent(Base):
+    """A saved instruction the AI runs on its own: on every new run of the program, or daily. It acts as its own
+    read-only service account (like an API key), so it sees exactly this program and nothing else."""
+
+    __tablename__ = "agents"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orgs.id"), index=True)
+    program_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("programs.id"), index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))  # its service account
+    name: Mapped[str] = mapped_column(String(100))
+    instruction: Mapped[str] = mapped_column(Text)
+    trigger: Mapped[str] = mapped_column(String(16))  # run | daily
+    hour_utc: Mapped[int] = mapped_column(default=6)  # daily agents
+    only_flagged: Mapped[bool] = mapped_column(default=True)  # run agents: skip runs with no findings / failed checks
+    notify: Mapped[bool] = mapped_column(default=True)  # post its report through the program's webhooks
+    enabled: Mapped[bool] = mapped_column(default=True)
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class AgentRun(Base):
+    __tablename__ = "agent_runs"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    agent_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("agents.id", ondelete="CASCADE"), index=True)
+    run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("runs.id", ondelete="SET NULL"), index=True)
+    status: Mapped[str] = mapped_column(String(16), default="queued")  # queued | running | done | failed | skipped
+    reply: Mapped[str] = mapped_column(Text, default="")
+    trace: Mapped[list | None] = mapped_column(JSON)
+    citations: Mapped[list | None] = mapped_column(JSON)
+    evidence: Mapped[list | None] = mapped_column(JSON)
+    provider: Mapped[str] = mapped_column(String(16), default="")
+    model: Mapped[str] = mapped_column(String(200), default="")
+    error: Mapped[str] = mapped_column(Text, default="")
+    seconds: Mapped[float | None] = mapped_column()
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+
 class SourceItem(Base):
     __tablename__ = "source_items"
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -568,6 +605,8 @@ class AnalystMessage(Base):
     tool_calls: Mapped[list] = mapped_column(JSON, default=list)
     citations: Mapped[list] = mapped_column(JSON, default=list)
     grounding: Mapped[dict] = mapped_column(JSON, default=dict)
+    evidence: Mapped[list | None] = mapped_column(JSON)  # charts behind the answer: run, channel, window, limits
+    seconds: Mapped[float | None] = mapped_column()  # how long the answer took ("worked for 14 s")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

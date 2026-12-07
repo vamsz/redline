@@ -15,7 +15,7 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 
 import numpy as np
-from arq import Retry, create_pool
+from arq import Retry, create_pool, cron
 from arq.connections import RedisSettings
 from sqlalchemy import delete, func, select
 
@@ -220,6 +220,16 @@ def refresh(run_id: uuid.UUID) -> None:
         except Exception as e:  # noqa: BLE001 - a scan failure never touches the run's data or status
             db.rollback()
             log.warning("health scan failed for %s: %s", run_id, e)
+        try:  # agents review the run once its checks and findings exist
+            from . import agents
+
+            ids = agents.on_run_ready(db, db.get(Run, run_id))
+            db.commit()
+            for i in ids:
+                enqueue(i, "run_agent")
+        except Exception as e:  # noqa: BLE001 - an agent problem never touches the run
+            db.rollback()
+            log.warning("agent trigger failed for %s: %s", run_id, e)
 
 
 def _emit_run_events(db, run: Run, summary: dict) -> list:
@@ -296,6 +306,18 @@ async def sync_source(ctx, source_id: str):
     await asyncio.to_thread(sync, uuid.UUID(source_id))
 
 
+async def run_agent(ctx, agent_run_id: str):
+    from .agents import run_agent as go
+
+    await asyncio.to_thread(go, uuid.UUID(agent_run_id))
+
+
+async def agents_hourly(ctx):
+    from .agents import daily_tick
+
+    await asyncio.to_thread(daily_tick)
+
+
 def enqueue(run_id: uuid.UUID, job: str = "parse_run"):
     async def go():
         pool = await create_pool(REDIS)
@@ -309,7 +331,8 @@ def enqueue(run_id: uuid.UUID, job: str = "parse_run"):
 
 
 class WorkerSettings:
-    functions = [parse_run, refresh_run, deliver_webhook, run_import, sync_source]
+    functions = [parse_run, refresh_run, deliver_webhook, run_import, sync_source, run_agent]
+    cron_jobs = [cron(agents_hourly, minute=5)]  # daily agents: each at its own hour
     on_startup, on_shutdown = startup, shutdown
     max_tries = 7
     redis_settings = REDIS

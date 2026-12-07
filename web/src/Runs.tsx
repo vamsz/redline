@@ -3,6 +3,7 @@ import "uplot/dist/uPlot.min.css";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DragEvent, FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { RunAgentReports } from "./Agents";
 import { api, oidc } from "./auth";
 import { ago, Asset, Chan, fmtBytes, fmtDur, go, Me, Run, toast } from "./lib";
 import { limitText } from "./Plans";
@@ -419,6 +420,7 @@ export function RunView({ id, canWriteFor, me }: { id: string; canWriteFor: (pro
           {tab === "checks" && r && <>
             <ProcedurePanel runId={r.id} programId={r.program_id} live={false} canWrite={canWriteFor(r.program_id)} />
             <ChecksAndEvents run={r} canWrite={canWriteFor(r.program_id)} onFocus={focus} />
+            <RunAgentReports runId={r.id} />
           </>}
           {tab === "config" && r?.status === "ready" && <ConfigPanel runId={r.id} siblings={siblings.data ?? []} onRange={setRange} />}
           {tab === "details" && r && <>

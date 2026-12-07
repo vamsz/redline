@@ -2,6 +2,20 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-07 (3) — Agents that work on their own + answers with evidence charts
+- **Agents** (`api/app/agents.py`, migration 0022, Program → Agents tab): a lead saves an instruction and a trigger:
+  every flagged run (worker queues it after checks + findings) or daily at an hour (arq cron, hourly). Each agent is
+  its own read-only program member (service account), runs the Analyst's tool loop on the org's provider, stores
+  reply + tool trace + citations + evidence, audits `agent.report`, posts through program webhooks (`agent.report`
+  event). Presets: Investigator, Morning brief, Static fire reviewer. Run page shows "Agent reports".
+- **Evidence**: every Analyst answer / agent report carries up to 3 charts built from the tools it actually called
+  (failed check → channel + limit line + broken window shaded; then findings; then analysed channels) and
+  "worked N s · K sources". `web/src/Evidence.tsx`.
+- Tests: real Kenworth J1939 drive breaks TP-02 speed ≤ 50 → worker queues agent → org's OpenAI-compatible key used →
+  report with evidence (limit 50, band) → webhook delivery; daily fires once. Full suite 310 passed.
+  e2e `agents.spec.ts`: tab/presets/toggle/delete pass. **Not yet run live**: the model-backed e2e (GPU busy with
+  the detector queue; run `npx playwright test e2e/agents.spec.ts` once Ollama is free).
+
 ## 2026-12-07 (2) — MCP server, team context for the problem finder, any AI provider with the org's own key
 - **MCP** `POST /api/mcp` (`api/app/mcp.py`, MCP 2025-06-18 Streamable HTTP, JSON replies): the Analyst's 25 tools,
   read-only, for Claude / Cursor / any MCP client. Auth = REDline JWT or program API key, so the same RBAC applies;

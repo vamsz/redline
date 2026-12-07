@@ -701,6 +701,76 @@ def _llm(messages: list[dict], tools: list[dict], url: str = "", model: str = ""
     return out["choices"][0]["message"]
 
 
+_TAG = re.compile(r"</?untrusted_telemetry>")
+
+
+def _walk_findings(x, out: list):
+    """Every {channel, t} pair in a tool result (run_health / investigate / brief findings)."""
+    if isinstance(x, dict):
+        if isinstance(x.get("channel"), str) and isinstance(x.get("t"), int | float):
+            out.append((x["channel"], float(x["t"]), str(x.get("text") or x.get("kind") or "")[:120]))
+        for v in x.values():
+            _walk_findings(v, out)
+    elif isinstance(x, list):
+        for v in x:
+            _walk_findings(v, out)
+
+
+def evidence(db: Session, calls: list[tuple[str, dict, object]], limit: int = 3) -> list[dict]:
+    """The charts behind an answer, from what the tools actually looked at: failed limit checks on the runs the
+    Analyst touched first (with the limit lines and the failure window), then findings it read, then channels it
+    analysed. Only runs the tools could read (they ran with the user's access) ever appear."""
+    from .models import CheckResult, Limit
+
+    touched: list[str] = []
+    cands: list[tuple[str, str, float | None, float | None, float | None, str]] = []  # run, ch, t0, t1, mark, why
+    for name, args, result in calls:
+        for k in ("run_id", "run_a", "run_b"):
+            if isinstance(args.get(k), str) and args[k] not in touched:
+                touched.append(args[k])
+        if name in ("channel_stats", "compute_psd", "detect_anomalies") and args.get("channel"):
+            cands.append((args["run_id"], args["channel"], _num(args.get("t0")), _num(args.get("t1")), None, name))
+        if name == "compare_runs":
+            cands += [(args[k], args["channel"], None, None, None, "compare") for k in ("run_a", "run_b")]
+        if name in ("run_health", "investigate") and args.get("run_id"):
+            fs: list = []
+            _walk_findings(result, fs)
+            cands += [(args["run_id"], ch, t - 30, t + 60, t, why) for ch, t, why in fs[:2]]
+    fails = []
+    for rid in touched:
+        try:
+            ru = uuid.UUID(rid)
+        except ValueError:
+            continue
+        for cr, lim in db.execute(select(CheckResult, Limit).join(Limit, Limit.id == CheckResult.limit_id)
+                                  .where(CheckResult.run_id == ru, CheckResult.passed.is_(False))):
+            pad = max(5.0, 0.5 * ((cr.t1 or 0) - (cr.t0 or 0)))
+            fails.append((rid, lim.channel, (cr.t0 or 0) - pad, (cr.t1 or cr.t0 or 0) + pad, cr.t0,
+                          f"failed {lim.kind} limit: {cr.detail}"[:120], (cr.t0, cr.t1)))
+    out, seen = [], set()
+    for rid, ch, t0, t1, mark, why, *band in [*fails, *[(*x, None) for x in cands]]:
+        ch = _TAG.sub("", ch)
+        if (rid, ch) in seen or len(out) >= limit:
+            continue
+        try:
+            run = db.get(Run, uuid.UUID(rid))
+        except ValueError:
+            continue
+        chan = run and db.scalar(select(Channel).where(Channel.run_id == run.id, Channel.name == ch))
+        if chan is None:
+            continue
+        seen.add((rid, ch))
+        lims = db.scalars(select(Limit).join(CheckResult, CheckResult.limit_id == Limit.id)
+                          .where(CheckResult.run_id == run.id, Limit.channel == ch)).all()
+        b = band[0] if band else None
+        out.append({"run_id": rid, "run_name": run.name, "channel_id": str(chan.id), "channel": ch,
+                    "unit": chan.unit, "t0": None if t0 is None else max(0.0, t0), "t1": t1, "mark": mark,
+                    "band": list(b) if b and b[0] is not None else None, "why": why,
+                    "lo": min((x.lo for x in lims if x.lo is not None), default=None),
+                    "hi": max((x.hi for x in lims if x.hi is not None), default=None)})
+    return out
+
+
 def _jsonable(x):
     return json.loads(json.dumps(x, default=str))
 
@@ -890,6 +960,8 @@ def get_session(session_id: uuid.UUID, c: Ctx = Depends(ctx), db: Session = Depe
                 "tool_calls": m.tool_calls,
                 "citations": m.citations,
                 "grounding": m.grounding,
+                "evidence": m.evidence or [],
+                "seconds": m.seconds,
                 "created_at": m.created_at,
             }
             for m in msgs
@@ -980,7 +1052,9 @@ def _execute_turn(
     ]
 
     trace, run_ids, tool_results, injection_flags = [], [], [], []
+    done_calls: list[tuple[str, dict, object]] = []
     suggested_workbook = None
+    started = time.monotonic()
 
     for _ in range(MAX_STEPS):
         try:
@@ -1006,6 +1080,7 @@ def _execute_turn(
                 result = _jsonable(run_tool(name, args, c, db, injection_flags))
                 ok = True
                 tool_results.append(result)
+                done_calls.append((name, args, result))
                 if name == "suggest_workbook" and isinstance(result, dict) and result.get("suggested_workbook"):
                     suggested_workbook = result["suggested_workbook"]
             except (HTTPException, ValueError, KeyError, TypeError) as e:
@@ -1024,6 +1099,8 @@ def _execute_turn(
         reply, [*prior_tool_results, *tool_results], injection_flags, context_ids=context_ids
     )
 
+    charts = evidence(db, done_calls)
+    seconds = round(time.monotonic() - started, 1)
     user_msg = AnalystMessage(session_id=session.id, role="user", content=question)
     asst_msg = AnalystMessage(
         session_id=session.id,
@@ -1032,6 +1109,8 @@ def _execute_turn(
         tool_calls=trace,
         citations=citations,
         grounding=grounding,
+        evidence=charts,
+        seconds=seconds,
     )
     session.updated_at = datetime.now(UTC)
     db.add_all([user_msg, asst_msg])
@@ -1059,6 +1138,8 @@ def _execute_turn(
         "suggested_workbook": suggested_workbook,
         "model": model,
         "provider": kind,
+        "evidence": charts,
+        "seconds": seconds,
     }
 
 

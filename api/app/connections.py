@@ -33,7 +33,7 @@ from .models import ApiKey, AuditLog, Import, ProgramMember, User, Webhook, Webh
 
 router = APIRouter()
 EVENTS = ("run.ready", "run.failed", "checks.failed", "finding.created", "testpoint.closed", "import.done",
-          "live.redline", "health.critical", "live.learned")
+          "live.redline", "health.critical", "live.learned", "agent.report")
 INTERNET = os.environ.get("CONNECTORS_INTERNET", "1") == "1"  # 0 on air-gapped installs
 IMPORT_MAX_BYTES = int(os.environ.get("IMPORT_MAX_BYTES", str(4 * 1024 ** 3)))
 PX4_REVIEW = "https://review.px4.io"
@@ -236,6 +236,9 @@ def _slack_text(event: str, p: dict) -> str:
     if event == "run.ready":
         return f"*REDline* ✅ *{p.get('run_name')}* processed: {p.get('channels')} channels, checks " \
                f"{p.get('checks_failed', 0)} failed / {p.get('checks_total', 0)}\n{link}"
+    if event == "agent.report":
+        on = f" on *{p.get('run_name')}*" if p.get("run_name") else ""
+        return f"*REDline agent {p.get('agent')}*{on}\n{p.get('report', '')[:2500]}\n{link}"
     return f"*REDline* `{event}` {json.dumps(p)[:500]}"
 
 

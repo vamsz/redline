@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormEvent, useState } from "react";
 
+import { AgentsTab } from "./Agents";
 import { api } from "./auth";
 import { ago, go, inSector, label, Me, Sector, toast, useSector } from "./lib";
 import { Connections } from "./Connections";
@@ -33,7 +34,7 @@ const GROUPS = [
   ["Data", [["runs", "Runs"], ["analysis", "Formulas & workbooks"], ["icds", "Avionics ICDs"], ["autonomy", "Autonomy"]]],
   ["Test", [["plans", "Test plans"], ["requirements", "Requirements"], ["test-cards", "Test cards"], ["procedures", "Procedures"], ["findings", "Findings"], ["fracas", "FRACAS"]]],
   ["Assets & lab", [["calibration", "Calibration"], ["hil", "HIL benches"], ["devices", "Edge devices"]]],
-  ["Program", [["tracker", "Tracker"], ["shares", "Shares"], ["connections", "Connections"], ["members", "Members"]]],
+  ["Program", [["tracker", "Tracker"], ["agents", "Agents"], ["shares", "Shares"], ["connections", "Connections"], ["members", "Members"]]],
 ] as const;
 
 export function ProgramDetail({ id, tab, me }: { id: string; tab?: string; me?: Me }) {
@@ -76,6 +77,7 @@ export function ProgramDetail({ id, tab, me }: { id: string; tab?: string; me?: 
       {active === "analysis" && <Analysis programId={id} canWrite={canWrite} />}
       {active === "procedures" && <ProceduresTab programId={id} canWrite={canWrite} />}
       {active === "icds" && <IcdsTab programId={id} canWrite={canWrite} />}
+      {active === "agents" && <AgentsTab programId={id} canPlan={canPlan} />}
       {active === "shares" && <SharesTab programId={id} />}
       {active === "devices" && <DevicesTab programId={id} canWrite={canWrite} />}
       {active === "connections" && <Connections programId={id} canWrite={canWrite} canAdmin={canPlan} />}

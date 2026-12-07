@@ -43,5 +43,5 @@ export async function api<T>(page: Page, path: string, init: { method?: string; 
     method: init.method ?? "GET", data: init.data, headers: { authorization: `Bearer ${token}` },
   });
   expect(res.ok(), `${init.method ?? "GET"} ${path} → ${res.status()}`).toBeTruthy();
-  return res.json();
+  return res.status() === 204 ? (undefined as T) : res.json();
 }

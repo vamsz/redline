@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { api } from "./auth";
 import { useRoute } from "./lib";
+import { Ev, EvidenceList } from "./Evidence";
 import { VerdictButtons, VerdictInfo } from "./Verdict";
 
 type Trace = { tool: string; args: Record<string, unknown>; ok: boolean; preview: string };
@@ -23,6 +24,8 @@ type Reply = {
   grounding: Grounding;
   suggested_workbook?: SuggestedWorkbook | null;
   model: string;
+  evidence?: Ev[];
+  seconds?: number;
 };
 type SessionSummary = {
   id: string;
@@ -40,6 +43,8 @@ type SessionDetail = SessionSummary & {
     tool_calls: Trace[];
     citations: Citation[];
     grounding: Grounding;
+    evidence?: Ev[];
+    seconds?: number | null;
     created_at: string;
   }[];
 };
@@ -134,6 +139,8 @@ type Turn = {
   citations?: Citation[];
   grounding?: Grounding;
   suggested_workbook?: SuggestedWorkbook | null;
+  evidence?: Ev[];
+  seconds?: number | null;
 };
 
 const SUGGEST_RUN = [
@@ -205,6 +212,8 @@ export function Analyst() {
         trace: m.tool_calls,
         citations: m.citations,
         grounding: m.grounding,
+        evidence: m.evidence,
+        seconds: m.seconds,
       }))
     );
   };
@@ -260,6 +269,8 @@ export function Analyst() {
           citations: r.citations,
           grounding: r.grounding,
           suggested_workbook: r.suggested_workbook ?? null,
+          evidence: r.evidence,
+          seconds: r.seconds,
         },
       ]);
     },
@@ -398,6 +409,13 @@ export function Analyst() {
             {turns.map((t, i) => (
               <div key={i} className={`turn ${t.role}`}>
                 <div className="turn-text">{t.content}</div>
+
+                {t.role === "assistant" && t.seconds != null && (
+                  <div className="muted small">
+                    Worked {t.seconds} s · {(t.trace?.length ?? 0) + (t.citations?.length ?? 0)} sources
+                  </div>
+                )}
+                {t.role === "assistant" && <EvidenceList items={t.evidence} />}
 
                 {t.role === "assistant" && t.grounding && (
                   <div className="grounding-row small">
