@@ -78,3 +78,27 @@ test("connect: app card goes waiting → connected → no data → disconnected"
     sock.close();
   }
 });
+
+// Instruments: a bench engineer clicks Connect on "Bench instruments (SCPI)" → a live feed exists and the drawer hands
+// them the script for the PC wired to the instrument, already pointing at that feed.
+test("connect: instrument tile gives a ready-to-run script for its own feed", async ({ page }) => {
+  page.setDefaultTimeout(8000); expect.configure({ timeout: 8000 });
+  await page.setViewportSize({ width: 1500, height: 1000 });
+  await login(page);
+  const prog = await api<{ id: string }>(page, "/programs", { method: "POST", data: { name: `E2E instruments ${Date.now().toString(36)}` } });
+  await page.goto("/#/connect");
+  await page.getByLabel("Record into program").selectOption(prog.id);
+  const group = page.locator(".cx-group", { hasText: "Instruments" });
+  for (const id of ["nidaq", "scpi", "labjack"]) await expect(group.locator(`.cx-app[data-app="${id}"] .cx-logos img`).first()).toBeVisible();
+  await group.locator('.cx-app[data-app="scpi"]').getByRole("button", { name: "Connect" }).click();
+  const drawer = page.getByRole("dialog", { name: "Connect Bench instruments (SCPI)" });
+  await drawer.getByRole("button", { name: "Create live channel" }).click();
+  const code = drawer.locator(".cx-code");
+  await expect(code).toContainText("from redline.instruments import poll, scpi");
+  const live = await api<{ feeds: { id: string; name: string; program_id?: string }[] }>(page, "/live");
+  const feed = live.feeds.find((f) => f.name === "Bench instruments (SCPI)");
+  expect(feed).toBeTruthy();
+  await expect(code).toContainText(`rl.live_stream("${feed!.id}"`);
+  await shot(page, "connect-instrument-script");
+  await api(page, `/live/${feed!.id}/stop`, { method: "POST", data: {} });
+});

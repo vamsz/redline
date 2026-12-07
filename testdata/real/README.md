@@ -37,6 +37,7 @@ Fetch / verify: `python testdata/fetch_real.py` (SHA-256 pinned in `SHA256SUMS`)
 | `adsb_pymodes_delft.csv` | 2,000 real recorded Mode S / ADS-B messages (epoch s, hex), easyJet EZY85MH (406B90) over Germany/Netherlands, 2016-03-14 | TU Delft, pyModeS test data, GPL-3 |
 | `adsb_readsb_delft.sbs` | SBS/BaseStation output of the real readsb decoder (wiedehopf/readsb `5a43f40`) fed those messages on its raw port at 10x (`deploy/integrations/readsb_feed.py --capture`); arrival times are the capture's own (2026-12-04) | derived from the above |
 | `ardupilot_vtol_pinpoint_f01.bin` | real ArduPlane 4.6.2 DataFlash log (Matek H743 VTOL, 2 IMUs, 2 EKF3 cores, FMTU units), Spain 2026-07-05; first 4 MiB of `flight01/test_flight01.BIN` inflated from the Zenodo zip | PinPoint / LeftCape, Zenodo 23214783, CC BY 4.0 |
+| `ni_pci6133_daqmx.tdms` | real NI PCI-6133 capture through a BNC-2110: Dev1/ai0 (~5 V) and Dev1/ai1 (~1 V), 10 kS/s, 303,104 samples each, NI-DAQmx TDMS logging (DAQmx raw int16 + NI linear scale), 2024-03-12 | juliancabaleiro/nidaqmx-python-examples, MIT |
 
 Derived files are format conversions of the real recordings; no values are invented.
 Have recordings from your own vehicles, rigs or ranges? Add them here and to `SHA256SUMS`.

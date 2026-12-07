@@ -20,3 +20,13 @@ Connect page (each from the product's own repository or website)
 - matlab.png: commons.wikimedia.org File:Matlab_Logo.png
 - opensky.png: opensky-network.org/static/osky-logo-banner.png (radar mark, cropped)
 - fintraffic.png: digitraffic.fi (Fintraffic) apple-touch-icon.png
+
+Instruments (Connect > Instruments)
+- ni.svg: commons.wikimedia.org File:National_Instruments_logo_2020.svg
+- tektronix.svg: commons.wikimedia.org File:Tektronix_logo_(2016).svg
+- rohdeschwarz.svg: commons.wikimedia.org File:Logo_of_Rohde_&_Schwarz_(2009).svg
+- rigol.png: commons.wikimedia.org File:Rigol_logo.png
+- keithley.svg: commons.wikimedia.org File:Keithley_Instruments_Logo.svg
+- keysight.png: keysight.com apple-touch-icon.png
+- siglent.png: siglent.com site icon (cropped-512X512-1-192x192.png)
+- labjack.png: labjack.com header logo (LabJack_Logo, 360 px)

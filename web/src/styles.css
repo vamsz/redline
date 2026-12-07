@@ -816,11 +816,13 @@ main > .wb-panel { margin-bottom: 12px; }
 .cx-app > .btn, .cx-app > .cx-btns { grid-column: 3; grid-row: 1; }
 .cx-logos { display: flex; gap: 4px; }
 .cx-logos img { height: 36px; min-width: 36px; max-width: 64px; object-fit: contain; padding: 4px; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
-.cx-logos.many { margin-top: 6px; }
+.cx-logos.many { margin-top: 6px; flex-wrap: wrap; }
 .cx-logos.many img { height: 26px; min-width: 26px; padding: 3px; }
-.cx-text { grid-column: 2; grid-row: 1; }
+.cx-text { grid-column: 2; grid-row: 1; min-width: 0; }
+.cx-code { margin: 0; padding: 10px 12px; background: var(--glass-2); border-radius: 6px; white-space: pre; overflow-x: auto; font-size: 12px; }
 .cx-drawer { width: min(720px, 94vw); }
-.cx-body { padding: 14px 16px; display: grid; gap: 12px; overflow: auto; }
+.cx-body { padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; overflow: auto; }
+.cx-body pre { overflow-x: auto; }
 .cx-steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 .cx-steps pre { margin: 4px 0 0; padding: 8px 10px; background: var(--glass-2); border-radius: 6px; white-space: pre-wrap; font-size: 12px; }
 .cx-copy { margin-left: 8px; }

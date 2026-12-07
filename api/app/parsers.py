@@ -23,7 +23,7 @@ FORMATS = {".csv": "csv", ".ulg": "ulog", ".tlog": "tlog", ".log": "candump", ".
            ".txt": "nmea", ".mp4": "gopro", ".eng": "rasp",
            ".ch10": "ch10", ".c10": "ch10", ".ts": "mpegts", ".mpg": "mpegts", ".m2ts": "mpegts",
            ".cnv": "cnv", ".xtf": "xtf", ".n2k": "n2k", ".mcap": "ros2", ".db3": "ros2", ".mat": "mat",
-           ".oem": "oem", ".tle": "tle", ".3le": "tle"}
+           ".oem": "oem", ".tle": "tle", ".3le": "tle", ".tdms": "tdms"}
 NEEDS_DBC = {"candump", "blf"}
 _UNIT = re.compile(r"^\s*(.*?)\s*[\[(]\s*([^\])]*)\s*[\])]\s*$")  # "alt [m]" or "alt (m)"
 
@@ -50,6 +50,8 @@ def sniff(head: bytes) -> str | None:
         return "ros2"
     if head.startswith((b"MATLAB 5.0 MAT-file", b"MATLAB 7.3 MAT-file")):
         return "mat"
+    if head[:4] == b"TDSm":  # NI TDMS segment lead-in
+        return "tdms"
     if head.startswith(b"ULog\x01\x12\x35"):
         return "ulog"
     if len(head) > 9 and head[0] == 0 and head[8] in (0xFE, 0xFD):
@@ -120,6 +122,10 @@ def parse(path: str, fmt: str, dbc_path: str | None = None, csv_mapping: dict | 
     readers = {"csv": parse_csv, "ulog": parse_ulog, "tlog": parse_tlog, "nmea": parse_nmea, "gopro": parse_gopro,
                "rasp": parse_rasp, "cnv": parse_cnv, "xtf": parse_xtf, "n2k": parse_n2k, "ros2": parse_ros2,
                "dataflash": parse_dataflash, "mat": parse_mat}
+    if fmt == "tdms":
+        from .tdms import parse_tdms
+
+        return parse_tdms(path)
     if fmt in ("oem", "tle"):
         from .space import parse_oem, parse_tle
 
@@ -722,6 +728,10 @@ def metadata(path: str, fmt: str, csv_mapping: dict | None = None) -> dict:
         return dataflash_metadata(path)
     if fmt == "mat":
         return mat_metadata(path)
+    if fmt == "tdms":
+        from .tdms import tdms_metadata
+
+        return tdms_metadata(path)
     if fmt in ("oem", "tle"):
         from .space import space_metadata
 

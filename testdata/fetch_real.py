@@ -131,6 +131,9 @@ SOURCES = {
     "adsb_pymodes_delft.csv": "https://raw.githubusercontent.com/junzis/pyModeS/master/tests/data/sample_data_adsb.csv",
     # PinPoint (LeftCape), Zenodo 23214783, CC BY 4.0: real ArduPlane 4.6.2 VTOL flight (Spain, 2026-07-05), two IMUs and
     # two EKF3 cores, FMTU units. First 4 MiB of flight01/test_flight01.BIN (full file sha c78b5c5b…, as published).
+    # Real NI PCI-6133 capture (2 AI channels, 10 kS/s, NI-DAQmx TDMS logging, DAQmx raw int16 + linear scale),
+    # 2024-03-12, from juliancabaleiro/nidaqmx-python-examples (MIT), served by GitHub LFS.
+    "ni_pci6133_daqmx.tdms": "https://media.githubusercontent.com/media/juliancabaleiro/nidaqmx-python-examples/main/examples/TDMS/data.tdms",
     "ardupilot_vtol_pinpoint_f01.bin": ("zipprefix", "https://zenodo.org/api/records/23214783/files/flight01.zip/content",
                                         "flight01/test_flight01.BIN", 4 << 20),
 }

@@ -20,7 +20,13 @@ type Disc = { agent_online: boolean; mavlink_ports: number[]; nmea_ports: number
 type Program = { id: string; name: string; my_role: string | null };
 
 type How = "listen-mavlink" | "listen-nmea" | "pull-adsb" | "pull-ais" | "push" | "link";
-type App = { id: string; name: string; logo?: string[]; group: string; blurb: string; how: How; only?: Sector[]; steps?: (host: string, port: number) => string[]; link?: string };
+type App = { id: string; name: string; logo?: string[]; group: string; blurb: string; how: How; only?: Sector[]; steps?: (host: string, port: number) => string[]; link?: string;
+  code?: (feed: string, api: string) => string }; // instruments: the script that streams into this feed (SDK, redline.instruments)
+
+const sdk = (api: string, feed: string) => `import redline  # pip install ./sdk (standard library only)
+rl = redline.Client("${api}", token="rlk_…")  # Program → Connections → API keys
+with rl.live_stream("${feed}", fallback="unsent.jsonl") as s:
+`;
 
 /** What a tester / pilot already runs, and the one-time setting that makes it stream into REDline. */
 const APPS: App[] = [
@@ -48,10 +54,39 @@ const APPS: App[] = [
     steps: (h, p) => [`rtl-ais: rtl_ais -h ${h} -P ${p}`, `Network AIS / multiplexer: set UDP output to ${h}:${p}.`] },
   { id: "adsb", logo: ["opensky"], group: "Air picture", name: "ADS-B traffic (OpenSky)", blurb: "live aircraft over the range — no setup", how: "pull-adsb", only: ["defense", "space"] },
   { id: "aisnet", logo: ["fintraffic"], group: "Air picture", name: "AIS traffic (Digitraffic)", blurb: "live ships in Finnish / Baltic waters — no setup", how: "pull-ais", only: ["maritime"] },
+  { id: "nidaq", logo: ["ni"], group: "Instruments", name: "NI DAQ · cDAQ / PXI / USB", blurb: "live via NI-DAQmx, or drop the .tdms log after the test", how: "push",
+    code: (f, a) => `import nidaqmx
+from nidaqmx.constants import AcquisitionType
+from redline.instruments import blocks
+${sdk(a, f)}` +
+      `    with nidaqmx.Task() as task:
+        task.ai_channels.add_ai_voltage_chan("cDAQ1Mod1/ai0:1")
+` +
+      `        task.timing.cfg_samp_clk_timing(10_000, sample_mode=AcquisitionType.CONTINUOUS)
+` +
+      `        blocks(s, lambda: task.read(number_of_samples_per_channel=1000), ["pc.chamber [V]", "lc.thrust [V]"], 10_000)` },
+  { id: "scpi", logo: ["keysight", "tektronix", "rohdeschwarz", "rigol", "keithley", "siglent"], group: "Instruments", name: "Bench instruments (SCPI)",
+    blurb: "power supplies, DMMs, loads, scopes, analyzers, chambers · LAN / USB / GPIB", how: "push",
+    code: (f, a) => `import pyvisa
+from redline.instruments import poll, scpi
+psu = pyvisa.ResourceManager().open_resource("TCPIP::192.168.1.20::INSTR")
+${sdk(a, f)}` +
+      `    poll(s, {"psu.voltage [V]": scpi(psu, "MEAS:VOLT?"), "psu.current [A]": scpi(psu, "MEAS:CURR?")}, rate_hz=5)
+
+` +
+      `# 300+ ready drivers (pymeasure, QCoDeS): pass any reading as a function, e.g. {"dmm.v [V]": lambda: keithley.voltage}` },
+  { id: "labjack", logo: ["labjack"], group: "Instruments", name: "LabJack T-series", blurb: "T4 / T7 / T8 hardware-timed stream", how: "push",
+    code: (f, a) => `from labjack import ljm
+from redline.instruments import blocks
+h = ljm.openS("T7", "ANY", "ANY")
+` +
+      `ljm.eStreamStart(h, 1000, 2, ljm.namesToAddresses(2, ["AIN0", "AIN1"])[0], 5000)
+${sdk(a, f)}` +
+      `    blocks(s, lambda: (lambda d: [d[0::2], d[1::2]])(ljm.eStreamRead(h)[0]), ["ain0 [V]", "ain1 [V]"], 5000)` },
   { id: "push", logo: ["python", "labview", "matlab", "telegraf"], group: "Lab & scripts", name: "Python · LabVIEW · MATLAB · Telegraf", blurb: "anything that can POST a line of data", how: "push" },
   { id: "edge", group: "Files & range", name: "Edge agent", blurb: "range box: folder sync + MAVLink capture, offline-first", how: "link", link: "devices" },
   { id: "pfr", logo: ["flightreview"], group: "Files & range", name: "PX4 Flight Review / URL", blurb: "pull logs from a review server or link", how: "link", link: "connections" },
-  { id: "import", group: "Files & range", name: "Drop files", blurb: "ULog, tlog, CAN, NMEA, Ch10, video, CSV…", how: "link", link: "import" },
+  { id: "import", group: "Files & range", name: "Drop files", blurb: "ULog, tlog, CAN, NMEA, Ch10, NI TDMS, video, CSV…", how: "link", link: "import" },
 ];
 
 const ago = (t: number) => { const s = Math.max(0, Date.now() / 1000 - t); return s < 2 ? "now" : `${Math.round(s)} s ago`; };
@@ -122,7 +157,7 @@ export function Connect() {
         </div>
       </PanelFrame>
 
-      {["Flight", "Maritime", "Air picture", "Lab & scripts", "Files & range"].filter((g) => APPS.some((a) => a.group === g && inSector(sector, a.only))).map((g) => (
+      {["Flight", "Maritime", "Air picture", "Instruments", "Lab & scripts", "Files & range"].filter((g) => APPS.some((a) => a.group === g && inSector(sector, a.only))).map((g) => (
         <section key={g} className="cx-group">
           <h3 className="cx-group-title">{g}</h3>
           <div className="cx-apps">
@@ -216,9 +251,13 @@ function ConnectDrawer({ app, disc, feed: existing, host, program, onClose, star
           </>}
           {app.how === "pull-adsb" && !existing && <PullStart label="Bengaluru airspace (HAL + BLR)" onStart={() => go2({ kind: "opensky", name: "ADS-B · Bengaluru", bbox: [12.8, 77.4, 13.4, 78.0] })} feed={feed} />}
           {app.how === "pull-ais" && !existing && <PullStart label="Gulf of Finland shipping lanes" onStart={() => go2({ kind: "ais_digitraffic", name: "AIS · Gulf of Finland", bbox: [59.4, 22.5, 60.6, 27.5] })} feed={feed} />}
-          {app.how === "push" && (feed ? <PushHelp feed={feed} /> : <>
+          {app.how === "push" && (feed ? <>
+            {app.code && <><div className="small muted">Run this on the PC wired to the instrument (feed <b>{feed.name}</b>):</div>
+              <pre className="mono small cx-code">{app.code(feed.id, `${location.origin}/api`)}</pre>
+              <button className="btn ghost small" onClick={() => navigator.clipboard?.writeText(app.code!(feed.id, `${location.origin}/api`))}>Copy script</button></>}
+            <PushHelp feed={feed} /></> : <>
             <p className="small">Creates a live channel your script writes to (InfluxDB line protocol or the Python SDK), authenticated with a program API key.</p>
-            <button className="btn primary small" disabled={!program} onClick={() => go2({ kind: "push", name: "Lab push" })}>Create live channel</button></>)}
+            <button className="btn primary small" disabled={!program} onClick={() => go2({ kind: "push", name: app.code ? app.name : "Lab push" })}>Create live channel</button></>)}
           {(feed || existing) && !listen && app.how !== "push" && <p className="small">{live ? <FeedState f={live} /> : "Starting…"} · <a href={`#/live/${existing?.run_id ?? feed?.id}`}>Open live view →</a></p>}
           {err && <p className="error small">{err}</p>}
         </div>

@@ -29,7 +29,7 @@ type Check = { id: string; plan: string; plan_id: string; test_point: string; te
 type Workbook = { id: string; name: string; channels: string[] };
 type DataResp = { t0: number; t1: number; channels: Record<string, Series> };
 
-const ACCEPT = ".csv,.ulg,.tlog,.log,.blf,.nmea,.txt,.dat,.tsv,.mp4,.eng,.ch10,.c10,.ts,.mpg,.m2ts,.cnv,.xtf,.n2k,.mcap,.db3,.raw,.json,.bin,.mat,.oem,.tle";
+const ACCEPT = ".csv,.ulg,.tlog,.log,.blf,.nmea,.txt,.dat,.tsv,.mp4,.eng,.ch10,.c10,.ts,.mpg,.m2ts,.cnv,.xtf,.n2k,.mcap,.db3,.raw,.json,.bin,.mat,.oem,.tle,.tdms";
 // What engineers open first, per domain (PX4/MAVLink flight, CAN motor). Falls back to the most active signals.
 const PREFERRED = [
   "vehicle_local_position.z", "vehicle_local_position.vz", "battery_status.voltage_v", "battery_status.current_a",
@@ -166,7 +166,7 @@ export function RunsSection({ programId, canWrite }: { programId: string; canWri
           {progress != null ? (
             <div className="progress"><div style={{ width: `${progress}%` }} /><span className="mono small">{progress < 100 ? `Uploading ${progress}%` : "Verifying checksum…"}</span></div>
           ) : (
-            <span className="muted">Drop a log here or click: <span className="mono small">CSV · PX4 .ulg · ArduPilot .bin · MAVLink .tlog · MATLAB .mat · CAN .log/.blf (+ .dbc) · NMEA · GoPro .mp4 (video + telemetry)</span></span>
+            <span className="muted">Drop a log here or click: <span className="mono small">CSV · PX4 .ulg · ArduPilot .bin · MAVLink .tlog · MATLAB .mat · NI .tdms · CAN .log/.blf (+ .dbc) · NMEA · GoPro .mp4 (video + telemetry)</span></span>
           )}
         </div>
       )}

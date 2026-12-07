@@ -2,6 +2,21 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-07 (8) — Instruments: NI TDMS import, SDK instrument bridge, Connect > Instruments
+- Nominal's 366 instrument drivers checked: 324 are the open-source pymeasure + QCoDeS libraries; ~190 matter for
+  defense/maritime/space test (DAQ, PSU/loads, DMM, scopes, RF/spectrum/VNA, chambers, pressure/vacuum, flow, VESC).
+- NI TDMS reader (api/app/tdms.py, own code from NI's format spec, no new dependency): segments, interleaved/big-endian,
+  NI-DAQmx raw + Linear/Polynomial scales, cut-short last segment, waveform timing. Bit-identical to npTDMS on the real
+  NI PCI-6133 capture (testdata, MIT) and, locally only (no licence), 6 Purdue liquid-rocket hotfire/cold-flow cDAQ logs.
+- SDK `redline.instruments` (stdlib only): poll() for SCPI/pymeasure/QCoDeS readings (failing instrument skips a round),
+  blocks() for hardware-timed DAQ (NI-DAQmx, LabJack), stamped by the card clock. Tested into a real push feed.
+- Connect > Instruments: NI DAQ, Bench instruments (SCPI: Keysight, Tektronix, R&S, Rigol, Keithley, Siglent),
+  LabJack, with real vendor logos; Connect creates the feed and shows the ready script for it.
+- Not done: Dewesoft .dxd (closed format, needs Dewesoft's own DLL; Dewesoft exports TDMS/MDF4/CSV). Drivers need
+  real hardware to validate live: none on the bench yet.
+- Ops: after the Docker engine restart, host port 8123 (ClickHouse) also stopped answering: 3 rollup tests skipped
+  until `docker restart redline-clickhouse-1`.
+
 ## 2026-12-07 (7) — Connect: real product logos + team sources
 - Every app on Connect shows its official logo (QGroundControl, Mission Planner, MAVProxy, PX4, ArduPilot, OpenCPN,
   Signal K, OpenSky, Fintraffic, Python/LabVIEW/MATLAB/Telegraf, Flight Review), vendored in web/src/logos (sources listed in its README).
