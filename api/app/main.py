@@ -24,7 +24,7 @@ from . import ingest, keycloak, licence, pipeline, security, storage, worker
 from .access import _can_write, _deny_external, _deny_external_org, _program, _readable_programs, _run, _run_out
 from .auth import Ctx, ctx
 from .db import get_db
-from .models import Asset, AuditLog, Channel, CheckResult, Program, ProgramMember, Run, User
+from .models import Asset, AuditLog, Channel, CheckResult, Program, ProgramMember, Run, Source, SourceItem, User
 
 app = FastAPI(title="REDline API", version="0.2.0")
 
@@ -616,7 +616,14 @@ def search(q: str = Query(min_length=1, max_length=100), c: Ctx = Depends(ctx), 
                        .join(Run, Run.id == Channel.run_id).where(Run.program_id.in_(pids), m(Channel.name))
                        .order_by(Run.created_at.desc()).limit(10))
     assets = db.scalars(select(Asset).where(Asset.org_id == c.org.id, or_(m(Asset.name), m(Asset.serial))).limit(6))
+    # ponytail: ILIKE scan over the source index; add a pg_trgm / tsvector index past ~1M items
+    items = db.execute(select(SourceItem, Source.kind, Source.name).join(Source, Source.id == SourceItem.source_id)
+                       .where(SourceItem.program_id.in_(pids), or_(m(SourceItem.title), m(SourceItem.snippet)))
+                       .order_by(SourceItem.updated_at.desc().nulls_last()).limit(12))
     return {"programs": [{"id": p.id, "name": p.name} for p in programs],
+            "items": [{"id": i.id, "kind": i.kind, "title": i.title, "url": i.url, "snippet": i.snippet[:240],
+                       "author": i.author, "container": i.container, "updated_at": i.updated_at,
+                       "source_kind": sk, "source_name": sn} for i, sk, sn in items],
             "runs": [{"id": r.id, "name": r.name, "status": r.status, "tags": r.tags or []} for r in runs],
             "channels": [{"id": i, "name": n, "unit": u, "run_id": rid, "run_name": rn} for i, n, u, rid, rn in chans],
             "assets": [_asset_out(a) for a in assets]}
@@ -648,10 +655,12 @@ from . import (  # noqa: E402
     icd,
     live,
     maritime,
+    mcp,
     procedures,
     purge,
     rangetest,
     share,
+    sources,
     staticfire,
     tracker,
     tracks,
@@ -665,6 +674,8 @@ app.include_router(rangetest.router)
 app.include_router(analysis.router)
 app.include_router(analyst.router)
 app.include_router(connections.router)
+app.include_router(sources.router)
+app.include_router(mcp.router)
 app.include_router(live.router)
 app.include_router(tracks.router)
 app.include_router(watch.router)

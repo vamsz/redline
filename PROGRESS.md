@@ -2,6 +2,46 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-07 (2) — MCP server, team context for the problem finder, any AI provider with the org's own key
+- **MCP** `POST /api/mcp` (`api/app/mcp.py`, MCP 2025-06-18 Streamable HTTP, JSON replies): the Analyst's 25 tools,
+  read-only, for Claude / Cursor / any MCP client. Auth = REDline JWT or program API key, so the same RBAC applies;
+  a key for one program sees only that program. Test: real ULog, handshake, tool calls, blocked cross-program read.
+- **Team context**: `insights.team_context` ranks the program's source items (chat, issues, commits) for a run by
+  the run's own vocabulary (name, file, asset, channels its findings broke; rare words count more) plus time near
+  the run. Shown in `investigate`, the daily brief and Problems; wrapped as untrusted text. Test: real Mattermost
+  alerts about the real `sample_imu` run are its top context; another program's run gets none.
+- **AI provider per org** (migration 0021): Local, Claude (org key or the site's key), or any OpenAI-compatible
+  endpoint (OpenAI, Azure, Gemini, Mistral, Groq, own vLLM) with the org's key, checked once, then sealed like source
+  tokens. Refused when CONNECTORS_INTERNET=0. Analyst, MCP-driven work and the coming agents all use `provider()`.
+- Full suite: 308 passed. **Not yet**: the provider settings UI (the Analyst panel still offers only Local / Claude).
+
+## 2026-12-07 — Sources: chat / code / tickets searchable next to runs (slice 1: Mattermost + GitLab)
+- **Connections → Sources** portal: real brand logos (vendored, `web/src/logos/README.md`), connect with URL + token,
+  status / item count / Sync / Disconnect. Jira, Confluence, SharePoint, Teams, Slack listed as "Coming next" until
+  each is verified against a real server.
+- Backend `api/app/sources.py`: tables `sources` + `source_items` (migration 0020). Tokens sealed with AES-GCM
+  (`CONNECTOR_KEY` in deploy/.env, bound to the org) and never returned. The token is checked before saving. The
+  worker job `sync_source` swaps in the new index in one transaction. Only title, link and snippet are copied.
+- ⌘K search and the Analyst's retrieval include source items (wrapped as untrusted text); external viewers and
+  other orgs see nothing; every create / sync / delete is audited.
+- **Real test** `deploy/integrations/mattermost_source.py` (Mattermost 10 in Docker, data on K:): REDline's own
+  Slack-format alerts for 3 real flight logs posted into #flight-test (3/3), then Mattermost connected as a source →
+  synced → ⌘K finds them with permalinks. The captured responses (`testdata/real/mattermost_api.json`) drive
+  `tests/test_sources.py`; e2e `web/e2e/sources.spec.ts`. Full suite: 306 passed.
+- GitLab fetcher is written (issues, MRs, commits) but **not yet run against a real GitLab**: next, when RAM allows.
+- Next: GitLab live test → Jira/Confluence Data Center → MCP server (JSON-RPC on the API, API-key auth) →
+  SharePoint/Teams/Slack (need a real tenant / workspace). Open: on-prem hosts named `*.local` are refused by the
+  URL guard (mDNS rule); customer intranets often use them.
+
+## 2026-12-07 — AI research: LLM judge, learned router (none merged)
+- Local LLM as judge of the engine's findings (Qwen3-4B / Qwen3-8B, 4-bit, offline on the RTX 5070): the 8B keeps
+  every finding (= engine); the 4B loses one SKAB catch. **Not merged.**
+- Learned router (logistic regression on generic finding features, trained on the other 4 benchmarks): AUC 0.25–0.60
+  on 4 of 5 → false alarms look different on every dataset; **not merged**. Learning from the same asset's own
+  earlier verdicts works on ALFA (AUC 0.98) only.
+- Running: open-weight time-series detectors (TSPulse zero-shot / fine-tuned, Chronos-2, TiRex, TimesFM, MOMENT)
+  added to the engine, scored on all 5 benchmarks; merge only if one holds or beats every benchmark.
+
 ## 2026-12-05 (7) — More real apps tested + operating modes (not merged)
 - **Node-RED 4.1** (K:/redline-tools/nodered): flow reads the real IMU CSV → push: 17,070 rows x 6 ch identical.
 - **OPC UA**: asyncua server plays the real IMU CSV as a test-stand PLC → **Telegraf inputs.opcua** → push: every

@@ -3,6 +3,7 @@ import { FormEvent, useState } from "react";
 
 import { api } from "./auth";
 import { ago, fmtBytes, label, toast } from "./lib";
+import { Sources } from "./Sources";
 
 type Connector = { id: string; name: string; kind: string; available: boolean; description: string };
 type Catalog = { internet: boolean; events: string[]; sources: Connector[] };
@@ -18,6 +19,7 @@ export function Connections({ programId, canWrite, canAdmin }: { programId: stri
   const catalog = useQuery({ queryKey: ["connectors"], queryFn: () => api<Catalog>("/connectors") });
   return (
     <>
+      <Sources programId={programId} canAdmin={canAdmin} />
       <div className="connectors">
         {catalog.data?.sources.map((c) => (
           <div key={c.id} className={`glass connector ${c.available ? "" : "off"}`}>

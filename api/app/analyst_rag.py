@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from . import security
 from .access import _deny_external, _program, _readable_programs
 from .auth import Ctx
-from .models import Finding, Procedure, Requirement, Run, TestPlan, TestPoint
+from .models import Finding, Procedure, Requirement, Run, SourceItem, TestPlan, TestPoint
 
 _TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_.-]*")
 _SUB_RE = re.compile(r"[_.-]+")
@@ -71,6 +71,9 @@ def _collect_docs(db: Session, pids: list[uuid.UUID]) -> list[dict]:
         body = f"{run.name} {run.filename} {tags} {run.notes}".strip()
         docs.append({"kind": "run", "id": str(run.id), "program_id": str(run.program_id),
                      "ref": run.name, "title": run.name, "text": body, "run_id": str(run.id)})
+    for it in db.scalars(select(SourceItem).where(SourceItem.program_id.in_(pids))):  # chat, tickets, code
+        docs.append({"kind": it.kind, "id": str(it.id), "program_id": str(it.program_id), "ref": it.container,
+                     "title": it.title, "text": f"{it.title} {it.container} {it.author} {it.snippet}", "url": it.url})
     return docs
 
 
@@ -143,6 +146,7 @@ def search_specs(
             "id": doc["id"],
             "program_id": doc["program_id"],
             **({"run_id": doc["run_id"]} if "run_id" in doc else {}),
+            **({"url": doc["url"]} if "url" in doc else {}),
             "ref": security.wrap_untrusted(doc["ref"], flags, max_len=200),
             "title": security.wrap_untrusted(doc["title"], flags, max_len=300),
             "snippet": security.wrap_untrusted(snip, flags, max_len=400),

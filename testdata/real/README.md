@@ -12,6 +12,7 @@ Fetch / verify: `python testdata/fetch_real.py` (SHA-256 pinned in `SHA256SUMS`)
 | `kenworth_t660_drive.log` | J1939 bus, 2015 Kenworth T660 (PACCAR MX-13), 411 s yard drive with hard ABS stops | Colorado State University heavy-vehicle CAN data |
 | `j1939_demo.dbc` | SAE J1939 DBC: EEC1 engine speed, CCVS1 wheel speed (matched by PGN) | CSS-Electronics/api-examples, MIT |
 | `px4_review_search.json` | real PX4 Flight Review search response ("hexarotor") | review.px4.io |
+| `mattermost_api.json` | real Mattermost 10 API responses: REDline run alerts for 3 real flight logs, read back by the Mattermost source | own server, `deploy/integrations/mattermost_source.py` |
 | `sample_imu.csv` | `sensor_combined` of `sample.ulg` as CSV (ulog2csv layout) | derived from `sample.ulg` |
 | `sample_sensor_combined_0.csv` | pyulog `ulog2csv` output of `sample.ulg`, untouched (`timestamp` = boot µs) | derived from `sample.ulg` |
 | `kenworth_t660_60s.blf` | first 60 s of the Kenworth capture in Vector BLF | derived from `kenworth_t660_drive.log` |

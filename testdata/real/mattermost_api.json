@@ -1,0 +1,372 @@
+{
+ "/users/me": {
+  "id": "npp8sh8mf3rwpky5oo1rrd4gyh",
+  "username": "rladmin"
+ },
+ "/users/me/teams": [
+  {
+   "id": "y1tangfwzpy1df5ui5f7gpgobo",
+   "create_at": 1796627536662,
+   "update_at": 1796627536662,
+   "delete_at": 0,
+   "display_name": "Test Range",
+   "name": "range",
+   "description": "",
+   "email": "rladmin@range.lan",
+   "type": "O",
+   "company_name": "",
+   "allowed_domains": "",
+   "invite_id": "1j77ey1zd38pjxubqnhfphsksa",
+   "allow_open_invite": false,
+   "scheme_id": null,
+   "group_constrained": null,
+   "policy_id": null,
+   "cloud_limits_archived": false,
+   "policy_enforced": false,
+   "policy_auto_add": false,
+   "policy_is_active": false
+  }
+ ],
+ "/users/me/teams/y1tangfwzpy1df5ui5f7gpgobo/channels": [
+  {
+   "id": "dzce6d8otify7qxa9bjm5awphy",
+   "create_at": 1796627536743,
+   "update_at": 1796627536743,
+   "delete_at": 0,
+   "team_id": "y1tangfwzpy1df5ui5f7gpgobo",
+   "type": "O",
+   "display_name": "Flight Test",
+   "name": "flight-test",
+   "header": "",
+   "purpose": "",
+   "last_post_at": 1796627569246,
+   "total_msg_count": 6,
+   "extra_update_at": 0,
+   "creator_id": "npp8sh8mf3rwpky5oo1rrd4gyh",
+   "scheme_id": null,
+   "props": null,
+   "group_constrained": null,
+   "autotranslation": false,
+   "shared": null,
+   "total_msg_count_root": 6,
+   "policy_id": null,
+   "last_root_post_at": 1796627569246,
+   "banner_info": null,
+   "policy_enforced": false,
+   "policy_auto_add": false,
+   "policy_is_active": false,
+   "default_category_name": "",
+   "managed_category_name": "",
+   "discoverable": false,
+   "disable_join_leave_messages": false
+  },
+  {
+   "id": "saw5o1o4aidcmxkr4qoxs1bmiw",
+   "create_at": 1796627536671,
+   "update_at": 1796627536671,
+   "delete_at": 0,
+   "team_id": "y1tangfwzpy1df5ui5f7gpgobo",
+   "type": "O",
+   "display_name": "Off-Topic",
+   "name": "off-topic",
+   "header": "",
+   "purpose": "",
+   "last_post_at": 1796627536720,
+   "total_msg_count": 0,
+   "extra_update_at": 0,
+   "creator_id": "",
+   "scheme_id": null,
+   "props": null,
+   "group_constrained": null,
+   "autotranslation": false,
+   "shared": null,
+   "total_msg_count_root": 0,
+   "policy_id": null,
+   "last_root_post_at": 1796627536720,
+   "banner_info": null,
+   "policy_enforced": false,
+   "policy_auto_add": false,
+   "policy_is_active": false,
+   "default_category_name": "",
+   "managed_category_name": "",
+   "discoverable": false,
+   "disable_join_leave_messages": false
+  },
+  {
+   "id": "73wzmzuyui8rz8necyhkwou43r",
+   "create_at": 1796627536665,
+   "update_at": 1796627536665,
+   "delete_at": 0,
+   "team_id": "y1tangfwzpy1df5ui5f7gpgobo",
+   "type": "O",
+   "display_name": "Town Square",
+   "name": "town-square",
+   "header": "",
+   "purpose": "",
+   "last_post_at": 1796627536696,
+   "total_msg_count": 0,
+   "extra_update_at": 0,
+   "creator_id": "",
+   "scheme_id": null,
+   "props": null,
+   "group_constrained": null,
+   "autotranslation": false,
+   "shared": null,
+   "total_msg_count_root": 0,
+   "policy_id": null,
+   "last_root_post_at": 1796627536696,
+   "banner_info": null,
+   "policy_enforced": false,
+   "policy_auto_add": false,
+   "policy_is_active": false,
+   "default_category_name": "",
+   "managed_category_name": "",
+   "discoverable": false,
+   "disable_join_leave_messages": false
+  }
+ ],
+ "/channels/dzce6d8otify7qxa9bjm5awphy/posts?page=0&per_page=200": {
+  "order": [
+   "bxqz3gyoujgkzejeb98qm7koqa",
+   "fz6hp8his7grbdtkqo5wgsmk9a",
+   "rrth9315epdazru7h9yr57kgqc",
+   "f16h475be3dwxcjmtgthweoixh",
+   "8uz983ifsfbmbphr8p3jc91nac",
+   "8yki7b9r7brgjm7sromzsw1pgh",
+   "n5gjq86unffb9mpc71yproqhky"
+  ],
+  "posts": {
+   "8uz983ifsfbmbphr8p3jc91nac": {
+    "id": "8uz983ifsfbmbphr8p3jc91nac",
+    "create_at": 1796627551709,
+    "update_at": 1796627551709,
+    "edit_at": 0,
+    "delete_at": 0,
+    "is_pinned": false,
+    "user_id": "npp8sh8mf3rwpky5oo1rrd4gyh",
+    "channel_id": "dzce6d8otify7qxa9bjm5awphy",
+    "root_id": "",
+    "original_id": "",
+    "message": "*REDline* \u2705 *sample* processed: 288 channels, checks 0 failed / 0\nhttp://localhost:3000/#/runs/dde5acea-fa6a-434a-a9c6-7b24b4ac7b5a",
+    "type": "",
+    "props": {
+     "from_webhook": "true",
+     "override_username": "webhook",
+     "webhook_display_name": "REDline"
+    },
+    "hashtags": "",
+    "file_ids": [],
+    "pending_post_id": "",
+    "reply_count": 0,
+    "last_reply_at": 0,
+    "participants": null,
+    "metadata": {
+     "embeds": [
+      {
+       "type": "link",
+       "url": "http://localhost:3000/#/runs/dde5acea-fa6a-434a-a9c6-7b24b4ac7b5a"
+      }
+     ]
+    }
+   },
+   "8yki7b9r7brgjm7sromzsw1pgh": {
+    "id": "8yki7b9r7brgjm7sromzsw1pgh",
+    "create_at": 1796627551578,
+    "update_at": 1796627551578,
+    "edit_at": 0,
+    "delete_at": 0,
+    "is_pinned": false,
+    "user_id": "npp8sh8mf3rwpky5oo1rrd4gyh",
+    "channel_id": "dzce6d8otify7qxa9bjm5awphy",
+    "root_id": "",
+    "original_id": "",
+    "message": "*REDline* \u2705 *sample_imu* processed: 6 channels, checks 0 failed / 0\nhttp://localhost:3000/#/runs/601e5ee1-360e-4ea6-90e1-783647955f69",
+    "type": "",
+    "props": {
+     "from_webhook": "true",
+     "override_username": "webhook",
+     "webhook_display_name": "REDline"
+    },
+    "hashtags": "",
+    "file_ids": [],
+    "pending_post_id": "",
+    "reply_count": 0,
+    "last_reply_at": 0,
+    "participants": null,
+    "metadata": {
+     "embeds": [
+      {
+       "type": "link",
+       "url": "http://localhost:3000/#/runs/601e5ee1-360e-4ea6-90e1-783647955f69"
+      }
+     ]
+    }
+   },
+   "bxqz3gyoujgkzejeb98qm7koqa": {
+    "id": "bxqz3gyoujgkzejeb98qm7koqa",
+    "create_at": 1796627569246,
+    "update_at": 1796627569246,
+    "edit_at": 0,
+    "delete_at": 0,
+    "is_pinned": false,
+    "user_id": "npp8sh8mf3rwpky5oo1rrd4gyh",
+    "channel_id": "dzce6d8otify7qxa9bjm5awphy",
+    "root_id": "",
+    "original_id": "",
+    "message": "*REDline* \u2705 *px4_v6x_hexa_flight* processed: 2870 channels, checks 0 failed / 0\nhttp://localhost:3000/#/runs/bef134c6-4679-45e1-b6a6-5d6e0d011260",
+    "type": "",
+    "props": {
+     "from_webhook": "true",
+     "override_username": "webhook",
+     "webhook_display_name": "REDline"
+    },
+    "hashtags": "",
+    "file_ids": [],
+    "pending_post_id": "",
+    "reply_count": 0,
+    "last_reply_at": 0,
+    "participants": null,
+    "metadata": {
+     "embeds": [
+      {
+       "type": "link",
+       "url": "http://localhost:3000/#/runs/bef134c6-4679-45e1-b6a6-5d6e0d011260"
+      }
+     ]
+    }
+   },
+   "f16h475be3dwxcjmtgthweoixh": {
+    "id": "f16h475be3dwxcjmtgthweoixh",
+    "create_at": 1796627552710,
+    "update_at": 1796627552710,
+    "edit_at": 0,
+    "delete_at": 0,
+    "is_pinned": false,
+    "user_id": "npp8sh8mf3rwpky5oo1rrd4gyh",
+    "channel_id": "dzce6d8otify7qxa9bjm5awphy",
+    "root_id": "",
+    "original_id": "",
+    "message": "*REDline* \u2705 *px4_v6x_hexa_flight* processed: 2870 channels, checks 0 failed / 0\nhttp://localhost:3000/#/runs/fcd79412-a28d-4258-89b0-0f33efd57ef1",
+    "type": "",
+    "props": {
+     "from_webhook": "true",
+     "override_username": "webhook",
+     "webhook_display_name": "REDline"
+    },
+    "hashtags": "",
+    "file_ids": [],
+    "pending_post_id": "",
+    "reply_count": 0,
+    "last_reply_at": 0,
+    "participants": null,
+    "metadata": {
+     "embeds": [
+      {
+       "type": "link",
+       "url": "http://localhost:3000/#/runs/fcd79412-a28d-4258-89b0-0f33efd57ef1"
+      }
+     ]
+    }
+   },
+   "fz6hp8his7grbdtkqo5wgsmk9a": {
+    "id": "fz6hp8his7grbdtkqo5wgsmk9a",
+    "create_at": 1796627567743,
+    "update_at": 1796627567743,
+    "edit_at": 0,
+    "delete_at": 0,
+    "is_pinned": false,
+    "user_id": "npp8sh8mf3rwpky5oo1rrd4gyh",
+    "channel_id": "dzce6d8otify7qxa9bjm5awphy",
+    "root_id": "",
+    "original_id": "",
+    "message": "*REDline* \u2705 *sample* processed: 288 channels, checks 0 failed / 0\nhttp://localhost:3000/#/runs/9ec651ce-5b89-4508-a422-84d2cc86042a",
+    "type": "",
+    "props": {
+     "from_webhook": "true",
+     "override_username": "webhook",
+     "webhook_display_name": "REDline"
+    },
+    "hashtags": "",
+    "file_ids": [],
+    "pending_post_id": "",
+    "reply_count": 0,
+    "last_reply_at": 0,
+    "participants": null,
+    "metadata": {
+     "embeds": [
+      {
+       "type": "link",
+       "url": "http://localhost:3000/#/runs/9ec651ce-5b89-4508-a422-84d2cc86042a"
+      }
+     ]
+    }
+   },
+   "n5gjq86unffb9mpc71yproqhky": {
+    "id": "n5gjq86unffb9mpc71yproqhky",
+    "create_at": 1796627536749,
+    "update_at": 1796627536749,
+    "edit_at": 0,
+    "delete_at": 0,
+    "is_pinned": false,
+    "user_id": "npp8sh8mf3rwpky5oo1rrd4gyh",
+    "channel_id": "dzce6d8otify7qxa9bjm5awphy",
+    "root_id": "",
+    "original_id": "",
+    "message": "rladmin joined the channel.",
+    "type": "system_join_channel",
+    "props": {
+     "username": "rladmin"
+    },
+    "hashtags": "",
+    "file_ids": [],
+    "pending_post_id": "",
+    "reply_count": 0,
+    "last_reply_at": 0,
+    "participants": null,
+    "metadata": {}
+   },
+   "rrth9315epdazru7h9yr57kgqc": {
+    "id": "rrth9315epdazru7h9yr57kgqc",
+    "create_at": 1796627567242,
+    "update_at": 1796627567242,
+    "edit_at": 0,
+    "delete_at": 0,
+    "is_pinned": false,
+    "user_id": "npp8sh8mf3rwpky5oo1rrd4gyh",
+    "channel_id": "dzce6d8otify7qxa9bjm5awphy",
+    "root_id": "",
+    "original_id": "",
+    "message": "*REDline* \u2705 *sample_imu* processed: 6 channels, checks 0 failed / 0\nhttp://localhost:3000/#/runs/c8e60997-dbcf-4885-ae9d-827022c3479b",
+    "type": "",
+    "props": {
+     "from_webhook": "true",
+     "override_username": "webhook",
+     "webhook_display_name": "REDline"
+    },
+    "hashtags": "",
+    "file_ids": [],
+    "pending_post_id": "",
+    "reply_count": 0,
+    "last_reply_at": 0,
+    "participants": null,
+    "metadata": {
+     "embeds": [
+      {
+       "type": "link",
+       "url": "http://localhost:3000/#/runs/c8e60997-dbcf-4885-ae9d-827022c3479b"
+      }
+     ]
+    }
+   }
+  },
+  "next_post_id": "",
+  "prev_post_id": "",
+  "first_inaccessible_post_time": 0
+ },
+ "POST /users/ids": [
+  {
+   "id": "npp8sh8mf3rwpky5oo1rrd4gyh",
+   "username": "rladmin"
+  }
+ ]
+}

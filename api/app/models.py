@@ -15,7 +15,11 @@ class Org(Base):
     __tablename__ = "orgs"
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     slug: Mapped[str] = mapped_column(String(100), unique=True)
-    ai_provider: Mapped[str] = mapped_column(String(16), default="local", server_default="local")  # local | claude
+    ai_provider: Mapped[str] = mapped_column(String(16), default="local", server_default="local")  # local|claude|openai
+    # the org's own external model (Org Admin): OpenAI-compatible base URL + model, key sealed like source tokens
+    ai_base_url: Mapped[str] = mapped_column(String(1000), default="", server_default="")
+    ai_model: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    ai_key_enc: Mapped[str] = mapped_column(Text, default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -342,6 +346,43 @@ class Import(Base):
     run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("runs.id"))
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Source(Base):
+    """A connected context system (chat, tickets, wiki, code, documents). Its token is AES-GCM sealed; only the
+    index of what it holds (title, link, snippet) is copied, the documents stay in the source."""
+
+    __tablename__ = "sources"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orgs.id"), index=True)
+    program_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("programs.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(32))  # mattermost | gitlab | …
+    name: Mapped[str] = mapped_column(String(100))
+    base_url: Mapped[str] = mapped_column(String(1000))
+    token_enc: Mapped[str] = mapped_column(Text)
+    scope: Mapped[str] = mapped_column(String(1000), default="")  # optional: channels / projects to index
+    status: Mapped[str] = mapped_column(String(16), default="queued")  # queued | syncing | ok | failed
+    error: Mapped[str] = mapped_column(Text, default="")
+    items: Mapped[int] = mapped_column(default=0)
+    last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class SourceItem(Base):
+    __tablename__ = "source_items"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), index=True)
+    program_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("programs.id"), index=True)
+    ext_id: Mapped[str] = mapped_column(String(255))
+    kind: Mapped[str] = mapped_column(String(32))  # message | issue | merge_request | commit | page | document
+    title: Mapped[str] = mapped_column(String(500))
+    url: Mapped[str] = mapped_column(String(2000))
+    snippet: Mapped[str] = mapped_column(Text, default="")
+    author: Mapped[str] = mapped_column(String(255), default="")
+    container: Mapped[str] = mapped_column(String(255), default="")  # channel / project / space
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (UniqueConstraint("source_id", "ext_id"),)
 
 
 # ---------- procedures: step-by-step test execution stamped onto the run's timeline ----------

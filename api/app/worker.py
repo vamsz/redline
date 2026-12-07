@@ -290,6 +290,12 @@ async def run_import(ctx, import_id: str):
     await asyncio.to_thread(go, uuid.UUID(import_id))
 
 
+async def sync_source(ctx, source_id: str):
+    from .sources import sync
+
+    await asyncio.to_thread(sync, uuid.UUID(source_id))
+
+
 def enqueue(run_id: uuid.UUID, job: str = "parse_run"):
     async def go():
         pool = await create_pool(REDIS)
@@ -303,7 +309,7 @@ def enqueue(run_id: uuid.UUID, job: str = "parse_run"):
 
 
 class WorkerSettings:
-    functions = [parse_run, refresh_run, deliver_webhook, run_import]
+    functions = [parse_run, refresh_run, deliver_webhook, run_import, sync_source]
     on_startup, on_shutdown = startup, shutdown
     max_tries = 7
     redis_settings = REDIS
