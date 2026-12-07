@@ -7,8 +7,10 @@ source and every search result opens the original. On-prem servers work on air-g
 """
 
 import base64
+import html
 import json
 import os
+import re
 import secrets
 import urllib.error
 import urllib.parse
@@ -37,9 +39,9 @@ SNIPPET = 1000
 CATALOG = {
     "mattermost": ("Mattermost", "Chat", True, False, "Personal access token or bot token (Integrations)"),
     "gitlab": ("GitLab", "Code", True, False, "Personal access token with read_api scope"),
-    # listed so teams see what is coming; enabled once verified against a real server
-    "jira": ("Jira", "Issues", False, False, "Data Center personal access token"),
-    "confluence": ("Confluence", "Wiki", False, False, "Data Center personal access token"),
+    "jira": ("Jira", "Issues", True, False, "Data Center personal access token"),
+    "confluence": ("Confluence", "Wiki", True, False, "Data Center personal access token"),
+    # listed so teams see what is coming; enabled once verified against a real tenant
     "sharepoint": ("SharePoint", "Documents", False, True, "Microsoft Entra app (Sites.Read.All)"),
     "teams": ("Microsoft Teams", "Chat", False, True, "Microsoft Entra app (ChannelMessage.Read.All)"),
     "slack": ("Slack", "Chat", False, True, "Bot token (channels:history, channels:read)"),
@@ -71,11 +73,13 @@ def unseal(blob: str, org_id: uuid.UUID) -> str:
 
 # ---------- HTTP ----------
 
-def _get(url: str, token: str, params: dict | None = None):
+def _get(url: str, token: str, params: dict | None = None, gitlab: bool = False):
     if params:
         url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params)
     check_url(url)
-    req = urllib.request.Request(url, headers={**UA, "Authorization": f"Bearer {token}", "Accept": "application/json"})
+    # GitLab's own PAT header accepts every token format (Bearer rejects tokens without the glpat- prefix)
+    auth = {"PRIVATE-TOKEN": token} if gitlab else {"Authorization": f"Bearer {token}"}
+    req = urllib.request.Request(url, headers={**UA, **auth, "Accept": "application/json"})
     with _opener.open(req, timeout=30) as r:
         return json.load(r)
 
@@ -112,7 +116,11 @@ def whoami(kind: str, base: str, token: str) -> str:
     if kind == "mattermost":
         return _get(f"{base}/api/v4/users/me", token)["username"]
     if kind == "gitlab":
-        return _get(f"{base}/api/v4/user", token)["username"]
+        return _get(f"{base}/api/v4/user", token, gitlab=True)["username"]
+    if kind == "jira":
+        return _get(f"{base}/rest/api/2/myself", token)["name"]
+    if kind == "confluence":
+        return _get(f"{base}/rest/api/user/current", token)["username"]
     raise ValueError(kind)
 
 
@@ -139,7 +147,7 @@ def mattermost(base: str, token: str, scope: str) -> Iterator[dict]:
 
 def _pages(url: str, token: str, params: dict, limit: int = 100) -> Iterator[dict]:
     for page in range(1, limit + 1):
-        rows = _get(url, token, {**params, "per_page": 100, "page": page})
+        rows = _get(url, token, {**params, "per_page": 100, "page": page}, gitlab=True)
         yield from rows
         if len(rows) < 100:
             return
@@ -170,7 +178,45 @@ def gitlab(base: str, token: str, scope: str) -> Iterator[dict]:
                 raise
 
 
-FETCH = {"mattermost": mattermost, "gitlab": gitlab}
+def jira(base: str, token: str, scope: str) -> Iterator[dict]:
+    """Jira Data Center: issues (scope = project keys), newest first."""
+    keys = sorted(k.upper() for k in _scope(scope))
+    jql = (f"project in ({','.join(keys)}) " if keys else "") + "ORDER BY updated DESC"
+    for start in range(0, MAX_ITEMS, 100):
+        r = _get(f"{base}/rest/api/2/search", token, {"jql": jql, "startAt": start, "maxResults": 100,
+                                                       "fields": "summary,description,updated,reporter,project,status"})
+        for x in r["issues"]:
+            f = x["fields"]
+            yield {"ext_id": x["id"], "kind": "issue", "title": f"{x['key']} {f['summary']}"[:500],
+                   "url": f"{base}/browse/{x['key']}", "snippet": (f.get("description") or "")[:SNIPPET],
+                   "author": (f.get("reporter") or {}).get("name", ""),
+                   "container": f"{f['project']['name']} · {(f.get('status') or {}).get('name', '')}",
+                   "updated_at": _ts(f.get("updated"))}
+        if start + len(r["issues"]) >= r["total"] or not r["issues"]:
+            return
+
+
+def _text(storage: str) -> str:
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", storage or "")).split())
+
+
+def confluence(base: str, token: str, scope: str) -> Iterator[dict]:
+    """Confluence Data Center: pages (scope = space keys), body as plain text."""
+    for space in sorted(k.upper() for k in _scope(scope)) or [None]:
+        for start in range(0, MAX_ITEMS, 100):
+            q = {"type": "page", "start": start, "limit": 100, "expand": "body.storage,version,space"}
+            r = _get(f"{base}/rest/api/content", token, {**q, "spaceKey": space} if space else q)
+            for x in r["results"]:
+                v = x.get("version") or {}
+                yield {"ext_id": x["id"], "kind": "page", "title": x["title"][:500], "url": base + x["_links"]["webui"],
+                       "snippet": _text(x["body"]["storage"]["value"])[:SNIPPET],
+                       "author": (v.get("by") or {}).get("username", ""), "container": x["space"]["name"],
+                       "updated_at": _ts(v.get("when"))}
+            if r["size"] < 100:
+                break
+
+
+FETCH = {"mattermost": mattermost, "gitlab": gitlab, "jira": jira, "confluence": confluence}
 
 
 # ---------- API ----------

@@ -1,0 +1,177 @@
+{
+ "/rest/api/2/myself": {
+  "name": "admin"
+ },
+ "/rest/api/2/search": {
+  "expand": "schema,names",
+  "startAt": 0,
+  "maxResults": 100,
+  "total": 4,
+  "issues": [
+   {
+    "expand": "operations,versionedRepresentations,editmeta,changelog,renderedFields",
+    "id": "10003",
+    "self": "http://localhost:8090/rest/api/2/issue/10003",
+    "key": "RT-4",
+    "fields": {
+     "summary": "Investigate sample: logged ERROR: \"[sensors] no barometer found on /dev/baro0 (2)\" (4x)",
+     "description": "REDline flagged run sample (http://localhost:3000/#/runs/fbbd9080-5384-4fd5-a045-3d67ab613ea0).\n\n* [critical] logged ERROR: \"[sensors] no barometer found on /dev/baro0 (2)\" (4x): \n* [info] estimator_status.states[2]: 1 single-sample spike, worst 0.108548 at t=116.36 s (17x the local noise): \n* [info] estimator_status.covariances[3]: 1 single-sample spike, worst 0.233922 at t=158.23 s (15x the local noise): ",
+     "project": {
+      "self": "http://localhost:8090/rest/api/2/project/10000",
+      "id": "10000",
+      "key": "RT",
+      "name": "Range Test",
+      "projectTypeKey": "software",
+      "avatarUrls": {
+       "48x48": "http://localhost:8090/secure/projectavatar?avatarId=10324",
+       "24x24": "http://localhost:8090/secure/projectavatar?size=small&avatarId=10324",
+       "16x16": "http://localhost:8090/secure/projectavatar?size=xsmall&avatarId=10324",
+       "32x32": "http://localhost:8090/secure/projectavatar?size=medium&avatarId=10324"
+      }
+     },
+     "reporter": {
+      "name": "admin"
+     },
+     "updated": "2026-12-07T09:07:59.000+0000",
+     "status": {
+      "self": "http://localhost:8090/rest/api/2/status/10000",
+      "description": "",
+      "iconUrl": "http://localhost:8090/",
+      "name": "Backlog",
+      "id": "10000",
+      "statusCategory": {
+       "self": "http://localhost:8090/rest/api/2/statuscategory/2",
+       "id": 2,
+       "key": "new",
+       "colorName": "default",
+       "name": "To Do"
+      }
+     }
+    }
+   },
+   {
+    "expand": "operations,versionedRepresentations,editmeta,changelog,renderedFields",
+    "id": "10002",
+    "self": "http://localhost:8090/rest/api/2/issue/10002",
+    "key": "RT-3",
+    "fields": {
+     "summary": "Investigate px4_v6x_hexa_flight: t=459.1 s: 28 channels at once (actuator_motors.control[0], actuator_motors.control[1], actuator_outputs_1.output[2], actuator_outputs_1.output[5], control_allocator_status.unallocated_thrust[1]...), 18.6 s after logg",
+     "description": "REDline flagged run px4_v6x_hexa_flight (http://localhost:3000/#/runs/06c028b9-2670-4c10-8781-13c6c61bd890).\n\n* [critical] t=459.1 s: 28 channels at once (actuator_motors.control[0], actuator_motors.control[1], actuator_outputs_1.output[2], actuator_outputs_1.output[5], control_allocator_status.unallocated_thrust[1]...), 18.6 s after logged \"[failsafe] Failsafe activated\": one event, look for a common cause: \n* [critical] t=440.6 s: 6 channels at once (actuator_motors.control[2], actuator_outputs_1.output[4], control_allocator_status.unallocated_torque[0], estimator_status.mag_strength_gs, estimator_status_1.mag_strength_gs...), 0.0 s after logged \"[failsafe] Failsafe activated\": one event, look for a common cause: \n* [warning] 28 channels (trajectory_setpoint.acceleration[0], trajectory_setpoint.acceleration[1], trajectory_setpoint.acceleration[2], trajectory_setpoint.jerk[2]...) have no samples for 69.04 s from t=371.52 s: \n* [warning] 12 channels froze together for 34.0 s from t=409.6 s (estimator_aid_src_rng_hgt.time_last_fuse, estimator_aid_src_rng_hgt_1.time_last_fuse, estimator_aid_src_rng_hgt_2.time_last_fuse, estimator_innovation_test_ratios.hagl_rate...): their source stopped updating: \n* [warning] vehicle_local_position.dist_bottom_var frozen at 9.68919e-05 for 15.6 s (156 samples) while it moves elsewhere in the run: \n* [warning] hover_thrust_estimate.accel_noise_var pinned at its min 1 in 13 separate episodes (22 samples): the sensor's range limit or an actuator at its travel stop: \n* [warning] 10 channels (vehicle_rates_setpoint.pitch, vehicle_rates_setpoint.pitch_rate_deg, vehicle_rates_setpoint.reset_integral, vehicle_rates_setpoint.roll...) have no samples for 1.10 s from t=439.45 s: \n* [warning] logged WARNING: \"[failsafe] Failsafe activated\": ",
+     "project": {
+      "self": "http://localhost:8090/rest/api/2/project/10000",
+      "id": "10000",
+      "key": "RT",
+      "name": "Range Test",
+      "projectTypeKey": "software",
+      "avatarUrls": {
+       "48x48": "http://localhost:8090/secure/projectavatar?avatarId=10324",
+       "24x24": "http://localhost:8090/secure/projectavatar?size=small&avatarId=10324",
+       "16x16": "http://localhost:8090/secure/projectavatar?size=xsmall&avatarId=10324",
+       "32x32": "http://localhost:8090/secure/projectavatar?size=medium&avatarId=10324"
+      }
+     },
+     "reporter": {
+      "name": "admin"
+     },
+     "updated": "2026-12-07T09:07:59.000+0000",
+     "status": {
+      "self": "http://localhost:8090/rest/api/2/status/10000",
+      "description": "",
+      "iconUrl": "http://localhost:8090/",
+      "name": "Backlog",
+      "id": "10000",
+      "statusCategory": {
+       "self": "http://localhost:8090/rest/api/2/statuscategory/2",
+       "id": 2,
+       "key": "new",
+       "colorName": "default",
+       "name": "To Do"
+      }
+     }
+    }
+   },
+   {
+    "expand": "operations,versionedRepresentations,editmeta,changelog,renderedFields",
+    "id": "10001",
+    "self": "http://localhost:8090/rest/api/2/issue/10001",
+    "key": "RT-2",
+    "fields": {
+     "summary": "Investigate sample: logged ERROR: \"[sensors] no barometer found on /dev/baro0 (2)\" (4x)",
+     "description": "REDline flagged run sample (http://localhost:3000/#/runs/47d406e9-ebd5-41d8-9308-514d5829842e).\n\n* [critical] logged ERROR: \"[sensors] no barometer found on /dev/baro0 (2)\" (4x): \n* [info] estimator_status.states[2]: 1 single-sample spike, worst 0.108548 at t=116.36 s (17x the local noise): \n* [info] estimator_status.covariances[3]: 1 single-sample spike, worst 0.233922 at t=158.23 s (15x the local noise): ",
+     "project": {
+      "self": "http://localhost:8090/rest/api/2/project/10000",
+      "id": "10000",
+      "key": "RT",
+      "name": "Range Test",
+      "projectTypeKey": "software",
+      "avatarUrls": {
+       "48x48": "http://localhost:8090/secure/projectavatar?avatarId=10324",
+       "24x24": "http://localhost:8090/secure/projectavatar?size=small&avatarId=10324",
+       "16x16": "http://localhost:8090/secure/projectavatar?size=xsmall&avatarId=10324",
+       "32x32": "http://localhost:8090/secure/projectavatar?size=medium&avatarId=10324"
+      }
+     },
+     "reporter": {
+      "name": "admin"
+     },
+     "updated": "2026-12-07T09:06:50.000+0000",
+     "status": {
+      "self": "http://localhost:8090/rest/api/2/status/10000",
+      "description": "",
+      "iconUrl": "http://localhost:8090/",
+      "name": "Backlog",
+      "id": "10000",
+      "statusCategory": {
+       "self": "http://localhost:8090/rest/api/2/statuscategory/2",
+       "id": 2,
+       "key": "new",
+       "colorName": "default",
+       "name": "To Do"
+      }
+     }
+    }
+   },
+   {
+    "expand": "operations,versionedRepresentations,editmeta,changelog,renderedFields",
+    "id": "10000",
+    "self": "http://localhost:8090/rest/api/2/issue/10000",
+    "key": "RT-1",
+    "fields": {
+     "summary": "Investigate px4_v6x_hexa_flight: t=459.1 s: 28 channels at once (actuator_motors.control[0], actuator_motors.control[1], actuator_outputs_1.output[2], actuator_outputs_1.output[5], control_allocator_status.unallocated_thrust[1]...), 18.6 s after logg",
+     "description": "REDline flagged run px4_v6x_hexa_flight (http://localhost:3000/#/runs/f02d143c-457a-444f-85b4-015b4a24e7fe).\n\n* [critical] t=459.1 s: 28 channels at once (actuator_motors.control[0], actuator_motors.control[1], actuator_outputs_1.output[2], actuator_outputs_1.output[5], control_allocator_status.unallocated_thrust[1]...), 18.6 s after logged \"[failsafe] Failsafe activated\": one event, look for a common cause: \n* [critical] t=440.6 s: 6 channels at once (actuator_motors.control[2], actuator_outputs_1.output[4], control_allocator_status.unallocated_torque[0], estimator_status.mag_strength_gs, estimator_status_1.mag_strength_gs...), 0.0 s after logged \"[failsafe] Failsafe activated\": one event, look for a common cause: \n* [warning] 28 channels (trajectory_setpoint.acceleration[0], trajectory_setpoint.acceleration[1], trajectory_setpoint.acceleration[2], trajectory_setpoint.jerk[2]...) have no samples for 69.04 s from t=371.52 s: \n* [warning] 12 channels froze together for 34.0 s from t=409.6 s (estimator_aid_src_rng_hgt.time_last_fuse, estimator_aid_src_rng_hgt_1.time_last_fuse, estimator_aid_src_rng_hgt_2.time_last_fuse, estimator_innovation_test_ratios.hagl_rate...): their source stopped updating: \n* [warning] vehicle_local_position.dist_bottom_var frozen at 9.68919e-05 for 15.6 s (156 samples) while it moves elsewhere in the run: \n* [warning] hover_thrust_estimate.accel_noise_var pinned at its min 1 in 13 separate episodes (22 samples): the sensor's range limit or an actuator at its travel stop: \n* [warning] 10 channels (vehicle_rates_setpoint.pitch, vehicle_rates_setpoint.pitch_rate_deg, vehicle_rates_setpoint.reset_integral, vehicle_rates_setpoint.roll...) have no samples for 1.10 s from t=439.45 s: \n* [warning] logged WARNING: \"[failsafe] Failsafe activated\": ",
+     "project": {
+      "self": "http://localhost:8090/rest/api/2/project/10000",
+      "id": "10000",
+      "key": "RT",
+      "name": "Range Test",
+      "projectTypeKey": "software",
+      "avatarUrls": {
+       "48x48": "http://localhost:8090/secure/projectavatar?avatarId=10324",
+       "24x24": "http://localhost:8090/secure/projectavatar?size=small&avatarId=10324",
+       "16x16": "http://localhost:8090/secure/projectavatar?size=xsmall&avatarId=10324",
+       "32x32": "http://localhost:8090/secure/projectavatar?size=medium&avatarId=10324"
+      }
+     },
+     "reporter": {
+      "name": "admin"
+     },
+     "updated": "2026-12-07T09:06:49.000+0000",
+     "status": {
+      "self": "http://localhost:8090/rest/api/2/status/10000",
+      "description": "",
+      "iconUrl": "http://localhost:8090/",
+      "name": "Backlog",
+      "id": "10000",
+      "statusCategory": {
+       "self": "http://localhost:8090/rest/api/2/statuscategory/2",
+       "id": 2,
+       "key": "new",
+       "colorName": "default",
+       "name": "To Do"
+      }
+     }
+    }
+   }
+  ]
+ }
+}

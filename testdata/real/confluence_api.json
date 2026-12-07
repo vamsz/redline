@@ -1,0 +1,683 @@
+{
+ "/rest/api/user/current": {
+  "username": "admin"
+ },
+ "/rest/api/content": {
+  "results": [
+   {
+    "id": "360452",
+    "type": "page",
+    "status": "current",
+    "title": "Range Test Home",
+    "space": {
+     "id": 622593,
+     "key": "RT",
+     "name": "Range Test",
+     "type": "global",
+     "_links": {
+      "webui": "/display/RT",
+      "self": "http://localhost:8091/rest/api/space/RT"
+     },
+     "_expandable": {
+      "metadata": "",
+      "icon": "",
+      "description": "",
+      "retentionPolicy": "",
+      "homepage": "/rest/api/content/360452"
+     }
+    },
+    "version": {
+     "by": {
+      "username": "admin"
+     },
+     "when": "2026-12-07T09:06:53.563Z",
+     "message": "",
+     "number": 1,
+     "minorEdit": false,
+     "hidden": false,
+     "_links": {
+      "self": "http://localhost:8091/rest/experimental/content/360452/version/1"
+     },
+     "_expandable": {
+      "content": "/rest/api/content/360452"
+     }
+    },
+    "body": {
+     "storage": {
+      "value": "<ac:layout><ac:layout-section ac:type=\"single\"><ac:layout-cell>\n<ac:structured-macro ac:name=\"tip\" ac:schema-version=\"1\" ac:macro-id=\"f1c883e6-c391-4f29-bc81-a9fc35301104\"><ac:parameter ac:name=\"title\">Welcome to your new space!</ac:parameter><ac:rich-text-body><p>Confluence spaces are great for sharing content and news with your team. This is your home page. Right now it shows recent space activity, but you can customize this page in any way you like.</p></ac:rich-text-body></ac:structured-macro><h2>Complete these tasks to get started</h2><ac:task-list>\n<ac:task>\n<ac:task-id>1</ac:task-id>\n<ac:task-status>incomplete</ac:task-status>\n<ac:task-body><strong>Edit this home page</strong> - Click <em>Edit</em> in the top right of this screen to customize your Space home page</ac:task-body>\n</ac:task>\n<ac:task>\n<ac:task-id>2</ac:task-id>\n<ac:task-status>incomplete</ac:task-status>\n<ac:task-body><strong>Create your first page</strong> - Click the <em>Create</em> button in the header to get started</ac:task-body>\n</ac:task>\n<ac:task>\n<ac:task-id>3</ac:task-id>\n<ac:task-status>incomplete</ac:task-status>\n<ac:task-body><strong>Brand your Space</strong> - Click <em>Configure Sidebar</em> in the left panel to update space details and logo</ac:task-body>\n</ac:task>\n<ac:task>\n<ac:task-id>4</ac:task-id>\n<ac:task-status>incomplete</ac:task-status>\n<ac:task-body><strong>Set permissions</strong> - Click <em>Space Tools</em> in the left sidebar to update permissions and give others access</ac:task-body>\n</ac:task>\n</ac:task-list><p>\u00a0</p></ac:layout-cell></ac:layout-section><ac:layout-section ac:type=\"two_equal\"><ac:layout-cell>\n<h2>Recent space activity</h2><p><ac:structured-macro ac:name=\"recently-updated\" ac:schema-version=\"1\" ac:macro-id=\"6a8de7da-d156-46c0-b430-e30c1a9d63ab\"><ac:parameter ac:name=\"types\">page, comment, blogpost</ac:parameter><ac:parameter ac:name=\"max\">5</ac:parameter><ac:parameter ac:name=\"hideHeading\">true</ac:parameter><ac:parameter ac:name=\"theme\">social</ac:parameter></ac:structured-macro></p></ac:layout-cell><ac:layout-cell>\n<h2>Space contributors</h2><p><ac:structured-macro ac:name=\"contributors\" ac:schema-version=\"1\" ac:macro-id=\"92bfdd3e-5dd6-45bb-9066-e216fb0b99fb\"><ac:parameter ac:name=\"mode\">list</ac:parameter><ac:parameter ac:name=\"scope\">descendants</ac:parameter><ac:parameter ac:name=\"limit\">5</ac:parameter><ac:parameter ac:name=\"showLastTime\">true</ac:parameter><ac:parameter ac:name=\"order\">update</ac:parameter></ac:structured-macro></p></ac:layout-cell></ac:layout-section><ac:layout-section ac:type=\"single\"><ac:layout-cell>\n<p>\u00a0</p></ac:layout-cell></ac:layout-section></ac:layout>",
+      "representation": "storage",
+      "_expandable": {
+       "content": "/rest/api/content/360452"
+      }
+     },
+     "_expandable": {
+      "editor": "",
+      "view": "",
+      "export_view": "",
+      "styled_view": "",
+      "anonymous_export_view": ""
+     }
+    },
+    "extensions": {
+     "position": "none"
+    },
+    "_links": {
+     "webui": "/display/RT/Range+Test+Home",
+     "edit": "/pages/resumedraft.action?draftId=360452",
+     "tinyui": "/x/BIAF",
+     "self": "http://localhost:8091/rest/api/content/360452"
+    },
+    "_expandable": {
+     "container": "/rest/api/space/RT",
+     "metadata": "",
+     "operations": "",
+     "children": "/rest/api/content/360452/child",
+     "restrictions": "/rest/api/content/360452/restriction/byOperation",
+     "history": "/rest/api/content/360452/history",
+     "ancestors": "",
+     "descendants": "/rest/api/content/360452/descendant"
+    }
+   },
+   {
+    "id": "360453",
+    "type": "page",
+    "status": "current",
+    "title": "Test report sample_imu",
+    "space": {
+     "id": 622593,
+     "key": "RT",
+     "name": "Range Test",
+     "type": "global",
+     "_links": {
+      "webui": "/display/RT",
+      "self": "http://localhost:8091/rest/api/space/RT"
+     },
+     "_expandable": {
+      "metadata": "",
+      "icon": "",
+      "description": "",
+      "retentionPolicy": "",
+      "homepage": "/rest/api/content/360452"
+     }
+    },
+    "version": {
+     "by": {
+      "username": "admin"
+     },
+     "when": "2026-12-07T09:06:54.755Z",
+     "message": "",
+     "number": 1,
+     "minorEdit": false,
+     "hidden": false,
+     "_links": {
+      "self": "http://localhost:8091/rest/experimental/content/360453/version/1"
+     },
+     "_expandable": {
+      "content": "/rest/api/content/360453"
+     }
+    },
+    "body": {
+     "storage": {
+      "value": "<p>Test report for run <strong>sample_imu</strong> (csv), from REDline.</p><h2>Findings</h2><ul><li>No findings.</li></ul><h2>Channels</h2><table><tbody><tr><td>accel_x</td><td>m/s\u00b2</td><td>-1.9448624849319458</td><td>2.2649731636047363</td></tr><tr><td>accel_y</td><td>m/s\u00b2</td><td>-4.393050670623779</td><td>4.2123637199401855</td></tr><tr><td>accel_z</td><td>m/s\u00b2</td><td>-14.108567237854004</td><td>-6.247771739959717</td></tr><tr><td>gyro_x</td><td>rad/s</td><td>-2.7625181674957275</td><td>2.5924675464630127</td></tr><tr><td>gyro_y</td><td>rad/s</td><td>-1.238738775253296</td><td>0.8256530165672302</td></tr><tr><td>gyro_z</td><td>rad/s</td><td>-1.6041613817214966</td><td>1.7803831100463867</td></tr></tbody></table>",
+      "representation": "storage",
+      "_expandable": {
+       "content": "/rest/api/content/360453"
+      }
+     },
+     "_expandable": {
+      "editor": "",
+      "view": "",
+      "export_view": "",
+      "styled_view": "",
+      "anonymous_export_view": ""
+     }
+    },
+    "extensions": {
+     "position": "none"
+    },
+    "_links": {
+     "webui": "/display/RT/Test+report+sample_imu",
+     "edit": "/pages/resumedraft.action?draftId=360453",
+     "tinyui": "/x/BYAF",
+     "self": "http://localhost:8091/rest/api/content/360453"
+    },
+    "_expandable": {
+     "container": "/rest/api/space/RT",
+     "metadata": "",
+     "operations": "",
+     "children": "/rest/api/content/360453/child",
+     "restrictions": "/rest/api/content/360453/restriction/byOperation",
+     "history": "/rest/api/content/360453/history",
+     "ancestors": "",
+     "descendants": "/rest/api/content/360453/descendant"
+    }
+   },
+   {
+    "id": "360454",
+    "type": "page",
+    "status": "current",
+    "title": "Test report px4_v6x_hexa_flight",
+    "space": {
+     "id": 622593,
+     "key": "RT",
+     "name": "Range Test",
+     "type": "global",
+     "_links": {
+      "webui": "/display/RT",
+      "self": "http://localhost:8091/rest/api/space/RT"
+     },
+     "_expandable": {
+      "metadata": "",
+      "icon": "",
+      "description": "",
+      "retentionPolicy": "",
+      "homepage": "/rest/api/content/360452"
+     }
+    },
+    "version": {
+     "by": {
+      "username": "admin"
+     },
+     "when": "2026-12-07T09:06:56.772Z",
+     "message": "",
+     "number": 1,
+     "minorEdit": false,
+     "hidden": false,
+     "_links": {
+      "self": "http://localhost:8091/rest/experimental/content/360454/version/1"
+     },
+     "_expandable": {
+      "content": "/rest/api/content/360454"
+     }
+    },
+    "body": {
+     "storage": {
+      "value": "<p>Test report for run <strong>px4_v6x_hexa_flight</strong> (ulog), from REDline.</p><h2>Findings</h2><ul><li>[critical] t=459.1 s: 28 channels at once (actuator_motors.control[0], actuator_motors.control[1], actuator_outputs_1.output[2], actuator_outputs_1.output[5], control_allocator_status.unallocated_thrust[1]...), 18.6 s after logged &quot;[failsafe] Failsafe activated&quot;: one event, look for a common cause</li><li>[critical] t=440.6 s: 6 channels at once (actuator_motors.control[2], actuator_outputs_1.output[4], control_allocator_status.unallocated_torque[0], estimator_status.mag_strength_gs, estimator_status_1.mag_strength_gs...), 0.0 s after logged &quot;[failsafe] Failsafe activated&quot;: one event, look for a common cause</li><li>[warning] 28 channels (trajectory_setpoint.acceleration[0], trajectory_setpoint.acceleration[1], trajectory_setpoint.acceleration[2], trajectory_setpoint.jerk[2]...) have no samples for 69.04 s from t=371.52 s</li><li>[warning] 12 channels froze together for 34.0 s from t=409.6 s (estimator_aid_src_rng_hgt.time_last_fuse, estimator_aid_src_rng_hgt_1.time_last_fuse, estimator_aid_src_rng_hgt_2.time_last_fuse, estimator_innovation_test_ratios.hagl_rate...): their source stopped updating</li><li>[warning] vehicle_local_position.dist_bottom_var frozen at 9.68919e-05 for 15.6 s (156 samples) while it moves elsewhere in the run</li><li>[warning] hover_thrust_estimate.accel_noise_var pinned at its min 1 in 13 separate episodes (22 samples): the sensor's range limit or an actuator at its travel stop</li><li>[warning] 10 channels (vehicle_rates_setpoint.pitch, vehicle_rates_setpoint.pitch_rate_deg, vehicle_rates_setpoint.reset_integral, vehicle_rates_setpoint.roll...) have no samples for 1.10 s from t=439.45 s</li><li>[warning] logged WARNING: &quot;[failsafe] Failsafe activated&quot;</li></ul><h2>Channels</h2><table><tbody><tr><td>action_request.action</td><td></td><td>0.0</td><td>5.0</td></tr><tr><td>action_request.mode</td><td></td><td>0.0</td><td>14.0</td></tr><tr><td>action_request.source</td><td></td><td>1.0</td><td>1.0</td></tr><tr><td>actuator_armed.armed</td><td></td><td>0.0</td><td>1.0</td></tr><tr><td>actuator_armed.in_esc_calibration_mode</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_armed.kill</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_armed.lockdown</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_armed.prearmed</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_armed.ready_to_arm</td><td></td><td>0.0</td><td>1.0</td></tr><tr><td>actuator_armed.termination</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_motors.control[0]</td><td></td><td>8.32167459940969e-11</td><td>0.6203659176826477</td></tr><tr><td>actuator_motors.control[1]</td><td></td><td>0.0</td><td>0.5995610952377319</td></tr><tr><td>actuator_motors.control[2]</td><td></td><td>0.0</td><td>0.8754014372825623</td></tr><tr><td>actuator_motors.control[3]</td><td></td><td>3.922773564313253e-11</td><td>0.7285342216491699</td></tr><tr><td>actuator_motors.control[4]</td><td></td><td>4.352030888443714e-14</td><td>0.8335923552513123</td></tr><tr><td>actuator_motors.control[5]</td><td></td><td>0.0</td><td>0.6565723419189453</td></tr><tr><td>actuator_motors.reversible_flags</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs_1.noutputs</td><td></td><td>9.0</td><td>9.0</td></tr><tr><td>actuator_outputs_1.output[0]</td><td></td><td>1000.0</td><td>1625.0</td></tr><tr><td>actuator_outputs_1.output[1]</td><td></td><td>1000.0</td><td>1683.0</td></tr><tr><td>actuator_outputs_1.output[10]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs_1.output[11]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs_1.output[12]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs_1.output[13]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs_1.output[14]</td><td></td><td>0.0</td><td>0.0</td></tr></tbody></table>",
+      "representation": "storage",
+      "_expandable": {
+       "content": "/rest/api/content/360454"
+      }
+     },
+     "_expandable": {
+      "editor": "",
+      "view": "",
+      "export_view": "",
+      "styled_view": "",
+      "anonymous_export_view": ""
+     }
+    },
+    "extensions": {
+     "position": "none"
+    },
+    "_links": {
+     "webui": "/display/RT/Test+report+px4_v6x_hexa_flight",
+     "edit": "/pages/resumedraft.action?draftId=360454",
+     "tinyui": "/x/BoAF",
+     "self": "http://localhost:8091/rest/api/content/360454"
+    },
+    "_expandable": {
+     "container": "/rest/api/space/RT",
+     "metadata": "",
+     "operations": "",
+     "children": "/rest/api/content/360454/child",
+     "restrictions": "/rest/api/content/360454/restriction/byOperation",
+     "history": "/rest/api/content/360454/history",
+     "ancestors": "",
+     "descendants": "/rest/api/content/360454/descendant"
+    }
+   },
+   {
+    "id": "360455",
+    "type": "page",
+    "status": "current",
+    "title": "Test report sample",
+    "space": {
+     "id": 622593,
+     "key": "RT",
+     "name": "Range Test",
+     "type": "global",
+     "_links": {
+      "webui": "/display/RT",
+      "self": "http://localhost:8091/rest/api/space/RT"
+     },
+     "_expandable": {
+      "metadata": "",
+      "icon": "",
+      "description": "",
+      "retentionPolicy": "",
+      "homepage": "/rest/api/content/360452"
+     }
+    },
+    "version": {
+     "by": {
+      "username": "admin"
+     },
+     "when": "2026-12-07T09:06:57.227Z",
+     "message": "",
+     "number": 1,
+     "minorEdit": false,
+     "hidden": false,
+     "_links": {
+      "self": "http://localhost:8091/rest/experimental/content/360455/version/1"
+     },
+     "_expandable": {
+      "content": "/rest/api/content/360455"
+     }
+    },
+    "body": {
+     "storage": {
+      "value": "<p>Test report for run <strong>sample</strong> (ulog), from REDline.</p><h2>Findings</h2><ul><li>[critical] logged ERROR: &quot;[sensors] no barometer found on /dev/baro0 (2)&quot; (4x)</li><li>[info] estimator_status.states[2]: 1 single-sample spike, worst 0.108548 at t=116.36 s (17x the local noise)</li><li>[info] estimator_status.covariances[3]: 1 single-sample spike, worst 0.233922 at t=158.23 s (15x the local noise)</li></ul><h2>Channels</h2><table><tbody><tr><td>actuator_controls_0.control[0]</td><td></td><td>-0.5108709335327148</td><td>0.45387423038482666</td></tr><tr><td>actuator_controls_0.control[1]</td><td></td><td>-0.39470744132995605</td><td>0.22711358964443207</td></tr><tr><td>actuator_controls_0.control[2]</td><td></td><td>-0.3488435745239258</td><td>0.2722630202770233</td></tr><tr><td>actuator_controls_0.control[3]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_controls_0.control[4]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_controls_0.control[5]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_controls_0.control[6]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_controls_0.control[7]</td><td></td><td>-1.0</td><td>-1.0</td></tr><tr><td>actuator_outputs.noutputs</td><td></td><td>8.0</td><td>8.0</td></tr><tr><td>actuator_outputs.output[0]</td><td></td><td>900.0</td><td>900.0</td></tr><tr><td>actuator_outputs.output[1]</td><td></td><td>900.0</td><td>900.0</td></tr><tr><td>actuator_outputs.output[10]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[11]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[12]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[13]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[14]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[15]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[2]</td><td></td><td>900.0</td><td>900.0</td></tr><tr><td>actuator_outputs.output[3]</td><td></td><td>900.0</td><td>900.0</td></tr><tr><td>actuator_outputs.output[4]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[5]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[6]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[7]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[8]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[9]</td><td></td><td>0.0</td><td>0.0</td></tr></tbody></table>",
+      "representation": "storage",
+      "_expandable": {
+       "content": "/rest/api/content/360455"
+      }
+     },
+     "_expandable": {
+      "editor": "",
+      "view": "",
+      "export_view": "",
+      "styled_view": "",
+      "anonymous_export_view": ""
+     }
+    },
+    "extensions": {
+     "position": "none"
+    },
+    "_links": {
+     "webui": "/display/RT/Test+report+sample",
+     "edit": "/pages/resumedraft.action?draftId=360455",
+     "tinyui": "/x/B4AF",
+     "self": "http://localhost:8091/rest/api/content/360455"
+    },
+    "_expandable": {
+     "container": "/rest/api/space/RT",
+     "metadata": "",
+     "operations": "",
+     "children": "/rest/api/content/360455/child",
+     "restrictions": "/rest/api/content/360455/restriction/byOperation",
+     "history": "/rest/api/content/360455/history",
+     "ancestors": "",
+     "descendants": "/rest/api/content/360455/descendant"
+    }
+   },
+   {
+    "id": "360456",
+    "type": "page",
+    "status": "current",
+    "title": "REDline roadmap 1796634417",
+    "space": {
+     "id": 622593,
+     "key": "RT",
+     "name": "Range Test",
+     "type": "global",
+     "_links": {
+      "webui": "/display/RT",
+      "self": "http://localhost:8091/rest/api/space/RT"
+     },
+     "_expandable": {
+      "metadata": "",
+      "icon": "",
+      "description": "",
+      "retentionPolicy": "",
+      "homepage": "/rest/api/content/360452"
+     }
+    },
+    "version": {
+     "by": {
+      "username": "admin"
+     },
+     "when": "2026-12-07T09:06:57.632Z",
+     "message": "",
+     "number": 1,
+     "minorEdit": false,
+     "hidden": false,
+     "_links": {
+      "self": "http://localhost:8091/rest/experimental/content/360456/version/1"
+     },
+     "_expandable": {
+      "content": "/rest/api/content/360456"
+     }
+    },
+    "body": {
+     "storage": {
+      "value": "<pre># REDline roadmap: apps, design rules, import\n\nEvery item ships as a vertical slice (API + UI + tests on **real recordings only**) and is ticked here when done.\nStatus of the original phases lives in `PROGRESS.md`.\n\n## Defense apps\n- [x] **Range Test**: test points, limits, auto pass/fail on ingest, live redlines, closure sign-off, findings, report\n- [x] **Procedures**: step-by-step execution stamped onto the run timeline (live + recorded)\n- [x] **Live Ops**: MAVLink UDP, HTTP push / Telegraf, ADS-B, replay; AI watch; operations map\n- [x] **Static Fire**: pressure transducer + thrust curves, redlines, impulse / burn time, PSD ringing, motor-to-motor\n- [x] **GSQR Trial Tracker / Requirement Verification Matrix**: GSQR/QR parameter \u2192 test \u2192 result \u2192 evidence\n- [x] **Flight Test Cards**: printable / tablet cards per sortie (points, limits, abort criteria) linked to data\n- [x] **Mission Replay**: 3D path (camera follows) + sensor line of sight + video + plots on one scrubbable timeline\n- [x] **FRACAS**: failure \u2192 root cause \u2192 fix \u2192 retest \u2192 close, linked to data\n- [x] **Config Tracker**: hardware / firmware / parameters per run, in-flight changes, diff vs any run or the previous run on the vehicle\n- [x] **Calibration Manager**: certificates + expiry; blocks tests on expired sensors\n- [x] **HIL Bench Manager**: bench bookings, setups, HIL results\n- [x] **Autonomy Data**: label segments, curate, export training datasets with lineage\n- [x] **Vendor \u2194 Govt Share Portal**: scoped grants (channels, time window), expiry, revoke, watermark, audit\n- [x] **Program Tracker**: milestones (gated on test plans), 5\u00d75 risks, test progress per program from real check results\n- [x] **Low-bandwidth Sync**: Rust edge agent (folder watch + MAVLink UDP \u2192 tlog), store-and-forward, resumable SHA-256 chunks, bandwidth cap, Ed25519-signed device identity\n- Protocols: [x] MAVLink \u00b7 [x] MIL-STD-1553 \u00b7 [x] ARINC 429 \u00b7 [x] IRIG 106 Ch10 (+ ICD import) \u00b7 [x] STANAG 4609 video (MISB 0601 KLV, footprint, remux)\n- [x] **Video Sync**: GoPro MP4 (GPMF GPS/IMU) is its own synced video; range/onboard videos attached with offset\n\n## Maritime apps\n- [x] **NMEA 0183 + AIS** ingest (files + live UDP), live AIS traffic on the operations map\n- [x] **Sea Trial**: vehicle surfaces \u2192 auto-upload \u2192 validation report &lt; 5 min\n- [x] **Vessel Record**: per-vessel config, hours, faults, maintenance\n- [x] **Nav Drift Analyzer**: GPS vs INS/DVL drift\n- [x] **Dive Profile Analyzer**: depth, pitch, roll, buoyancy per dive\n- [x] **Acoustic Signature**: noise PSD / frequency analysis\n- [x] **Endurance &amp; Battery**: energy per km, range prediction, battery health\n- [x] **Comms Link Quality**: acoustic modem / RF link vs distance and depth\n- [x] **Mission Map Replay**: planned vs actual path with AIS overlay\n- [x] **Vibration &amp; Hull Health**: structural vibration trends\n- [x] **Maintenance Scheduler**: running hours + next-failure prediction\n- [x] **Weather Overlay**: sea state / current vs vehicle performance\n- [x] **Sonar Viewer** (XTF) \u00b7 [x] **CTD** (Sea-Bird .cnv) \u00b7 [x] **NMEA 2000** \u00b7 [x] **ROS 2 bags** (.mcap / .db3, any message type incl. custom)\n- [x] **Certification Reports**: compliance PDFs linked to raw data (SHA-256)\n\n## Design rules (every screen)\n- Dark by default (control rooms, ranges in glare); light mode for reports / print\n- Dense, not pretty: data over decoration\n- Three status colours only: green pass, red fail, amber pending; everything else grey; always icon + label\n- One time cursor shared by plots, map, video and events \u00b7 charts in Nominal's time-series style (rows on one axis, legend column, event badges)\n- Keyboard: `Space` play, `\u2190/\u2192` step, `Z` reset zoom, `/` search, `C` compare\n- [x] Classification banner on top (configurable: e.g. RESTRICTED) \u00b7 [x] top bar \u00b7 [x] shortcuts (/, ?, Z, \u2190/\u2192, C)\n- Shell: banner \u00b7 top bar (program switcher, search, user) \u00b7 app sidebar (Home, Import, Explore, Live, Range,\n  Static, Sea, Autonomy, Programs, Share, Admin) \u2014 only apps that exist are shown\n\n## Connect (live sources)\n- [x] **Connect hub**: auto-discovery of anything sending MAVLink (UDP 14550\u201314559) or NMEA/AIS (10110\u201310119) \u2014 vehicle /\n  autopilot identified from its own heartbeat \u2014 one click records it; app catalog (QGroundControl, Mission Planner,\n  MAVProxy, PX4/ArduPilot SITL, OpenCPN, Signal K, AIS, ADS-B, Digitraffic, Python/LabVIEW/Telegraf, edge agent) with\n  the one setting each needs and auto-record when the first packet lands\n\n## Import (how data gets in)\nDone: drag &amp; drop of files / folders, format from first bytes, asset from hardware ID, queue with outcomes.\nDone: Mapping Wizard + lab templates (transposed / headerless / ';' / local-clock exports, calibration scale).\nDone: edge-agent folder scan. Next: asset QR, USB auto-detect.\n\nWays in: drag &amp; drop (files / folders) \u00b7 edge agent folder scan \u00b7 USB/SD auto-detect \u00b7 live streams (MAVLink UDP,\nNMEA) \u00b7 API / Python SDK \u00b7 connectors (PX4 Flight Review, URL; LabVIEW / MATLAB via push).\n\nPipeline on every file: \u2460 checksum (duplicates skipped) \u2192 \u2461 format from first bytes (ULog `ULog`, tlog\n`0xFE/0xFD`, Ch10 sync `0xEB25`, NMEA `$`/`!`, CSV header) \u2192 \u2462 asset from serial / UUID in the file \u2192 \u2463 time\n(GPS \u2192 real clock) \u2192 \u2464 parse \u2192 channels + units \u2192 \u2465 checks + workbook templates \u2192 \u2466 notify (&quot;Run 413 ready \u00b7\n1 check failed&quot;).\n\nUnknown CSV \u2192 **Mapping Wizard** (time column + format, asset, column \u2192 name + unit, save as lab template).\nAsset QR labels: scan to link a run to the right vehicle / vessel.\n\n## Hardening (P11) &amp; AI Hardening (P12)\n- [x] Helm chart (app tier; HA data stores via operators) \u00b7 [x] offline install bundle \u00b7 [x] backup + monthly restore drill\n- [x] load test vs budgets \u00b7 [x] bounded-memory streaming ingest (`deploy/bench_1gb.py`, real CSV repeated to 1 GB) \u00b7 [x] real 1 GB ULog run (4 real logs, 1,249 MB in 85.1 s, `deploy/bench_ulog.py`) \u00b7 [x] OWASP ASVS L2/L3 review + automated pen-test suite (`docs/security-review.md`) \u00b7 [x] P12 Analyst AI hardening (persistent sessions, air-gapped BM25 RAG, prompt-injection defense, grounding verifier) \u00b7 [ ] external CERT-In pen test\n</pre>",
+      "representation": "storage",
+      "_expandable": {
+       "content": "/rest/api/content/360456"
+      }
+     },
+     "_expandable": {
+      "editor": "",
+      "view": "",
+      "export_view": "",
+      "styled_view": "",
+      "anonymous_export_view": ""
+     }
+    },
+    "extensions": {
+     "position": "none"
+    },
+    "_links": {
+     "webui": "/display/RT/REDline+roadmap+1796634417",
+     "edit": "/pages/resumedraft.action?draftId=360456",
+     "tinyui": "/x/CIAF",
+     "self": "http://localhost:8091/rest/api/content/360456"
+    },
+    "_expandable": {
+     "container": "/rest/api/space/RT",
+     "metadata": "",
+     "operations": "",
+     "children": "/rest/api/content/360456/child",
+     "restrictions": "/rest/api/content/360456/restriction/byOperation",
+     "history": "/rest/api/content/360456/history",
+     "ancestors": "",
+     "descendants": "/rest/api/content/360456/descendant"
+    }
+   },
+   {
+    "id": "360457",
+    "type": "page",
+    "status": "current",
+    "title": "Test report sample_imu (40322d93)",
+    "space": {
+     "id": 622593,
+     "key": "RT",
+     "name": "Range Test",
+     "type": "global",
+     "_links": {
+      "webui": "/display/RT",
+      "self": "http://localhost:8091/rest/api/space/RT"
+     },
+     "_expandable": {
+      "metadata": "",
+      "icon": "",
+      "description": "",
+      "retentionPolicy": "",
+      "homepage": "/rest/api/content/360452"
+     }
+    },
+    "version": {
+     "by": {
+      "username": "admin"
+     },
+     "when": "2026-12-07T09:07:59.865Z",
+     "message": "",
+     "number": 1,
+     "minorEdit": false,
+     "hidden": false,
+     "_links": {
+      "self": "http://localhost:8091/rest/experimental/content/360457/version/1"
+     },
+     "_expandable": {
+      "content": "/rest/api/content/360457"
+     }
+    },
+    "body": {
+     "storage": {
+      "value": "<p>Test report for run <strong>sample_imu</strong> (csv), from REDline.</p><h2>Findings</h2><ul><li>No findings.</li></ul><h2>Channels</h2><table><tbody><tr><td>accel_x</td><td>m/s\u00b2</td><td>-1.9448624849319458</td><td>2.2649731636047363</td></tr><tr><td>accel_y</td><td>m/s\u00b2</td><td>-4.393050670623779</td><td>4.2123637199401855</td></tr><tr><td>accel_z</td><td>m/s\u00b2</td><td>-14.108567237854004</td><td>-6.247771739959717</td></tr><tr><td>gyro_x</td><td>rad/s</td><td>-2.7625181674957275</td><td>2.5924675464630127</td></tr><tr><td>gyro_y</td><td>rad/s</td><td>-1.238738775253296</td><td>0.8256530165672302</td></tr><tr><td>gyro_z</td><td>rad/s</td><td>-1.6041613817214966</td><td>1.7803831100463867</td></tr></tbody></table>",
+      "representation": "storage",
+      "_expandable": {
+       "content": "/rest/api/content/360457"
+      }
+     },
+     "_expandable": {
+      "editor": "",
+      "view": "",
+      "export_view": "",
+      "styled_view": "",
+      "anonymous_export_view": ""
+     }
+    },
+    "extensions": {
+     "position": "none"
+    },
+    "_links": {
+     "webui": "/pages/viewpage.action?pageId=360457",
+     "edit": "/pages/resumedraft.action?draftId=360457",
+     "tinyui": "/x/CYAF",
+     "self": "http://localhost:8091/rest/api/content/360457"
+    },
+    "_expandable": {
+     "container": "/rest/api/space/RT",
+     "metadata": "",
+     "operations": "",
+     "children": "/rest/api/content/360457/child",
+     "restrictions": "/rest/api/content/360457/restriction/byOperation",
+     "history": "/rest/api/content/360457/history",
+     "ancestors": "",
+     "descendants": "/rest/api/content/360457/descendant"
+    }
+   },
+   {
+    "id": "360458",
+    "type": "page",
+    "status": "current",
+    "title": "Test report px4_v6x_hexa_flight (40322d93)",
+    "space": {
+     "id": 622593,
+     "key": "RT",
+     "name": "Range Test",
+     "type": "global",
+     "_links": {
+      "webui": "/display/RT",
+      "self": "http://localhost:8091/rest/api/space/RT"
+     },
+     "_expandable": {
+      "metadata": "",
+      "icon": "",
+      "description": "",
+      "retentionPolicy": "",
+      "homepage": "/rest/api/content/360452"
+     }
+    },
+    "version": {
+     "by": {
+      "username": "admin"
+     },
+     "when": "2026-12-07T09:08:00.467Z",
+     "message": "",
+     "number": 1,
+     "minorEdit": false,
+     "hidden": false,
+     "_links": {
+      "self": "http://localhost:8091/rest/experimental/content/360458/version/1"
+     },
+     "_expandable": {
+      "content": "/rest/api/content/360458"
+     }
+    },
+    "body": {
+     "storage": {
+      "value": "<p>Test report for run <strong>px4_v6x_hexa_flight</strong> (ulog), from REDline.</p><h2>Findings</h2><ul><li>[critical] t=459.1 s: 28 channels at once (actuator_motors.control[0], actuator_motors.control[1], actuator_outputs_1.output[2], actuator_outputs_1.output[5], control_allocator_status.unallocated_thrust[1]...), 18.6 s after logged &quot;[failsafe] Failsafe activated&quot;: one event, look for a common cause</li><li>[critical] t=440.6 s: 6 channels at once (actuator_motors.control[2], actuator_outputs_1.output[4], control_allocator_status.unallocated_torque[0], estimator_status.mag_strength_gs, estimator_status_1.mag_strength_gs...), 0.0 s after logged &quot;[failsafe] Failsafe activated&quot;: one event, look for a common cause</li><li>[warning] 28 channels (trajectory_setpoint.acceleration[0], trajectory_setpoint.acceleration[1], trajectory_setpoint.acceleration[2], trajectory_setpoint.jerk[2]...) have no samples for 69.04 s from t=371.52 s</li><li>[warning] 12 channels froze together for 34.0 s from t=409.6 s (estimator_aid_src_rng_hgt.time_last_fuse, estimator_aid_src_rng_hgt_1.time_last_fuse, estimator_aid_src_rng_hgt_2.time_last_fuse, estimator_innovation_test_ratios.hagl_rate...): their source stopped updating</li><li>[warning] vehicle_local_position.dist_bottom_var frozen at 9.68919e-05 for 15.6 s (156 samples) while it moves elsewhere in the run</li><li>[warning] hover_thrust_estimate.accel_noise_var pinned at its min 1 in 13 separate episodes (22 samples): the sensor's range limit or an actuator at its travel stop</li><li>[warning] 10 channels (vehicle_rates_setpoint.pitch, vehicle_rates_setpoint.pitch_rate_deg, vehicle_rates_setpoint.reset_integral, vehicle_rates_setpoint.roll...) have no samples for 1.10 s from t=439.45 s</li><li>[warning] logged WARNING: &quot;[failsafe] Failsafe activated&quot;</li></ul><h2>Channels</h2><table><tbody><tr><td>action_request.action</td><td></td><td>0.0</td><td>5.0</td></tr><tr><td>action_request.mode</td><td></td><td>0.0</td><td>14.0</td></tr><tr><td>action_request.source</td><td></td><td>1.0</td><td>1.0</td></tr><tr><td>actuator_armed.armed</td><td></td><td>0.0</td><td>1.0</td></tr><tr><td>actuator_armed.in_esc_calibration_mode</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_armed.kill</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_armed.lockdown</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_armed.prearmed</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_armed.ready_to_arm</td><td></td><td>0.0</td><td>1.0</td></tr><tr><td>actuator_armed.termination</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_motors.control[0]</td><td></td><td>8.32167459940969e-11</td><td>0.6203659176826477</td></tr><tr><td>actuator_motors.control[1]</td><td></td><td>0.0</td><td>0.5995610952377319</td></tr><tr><td>actuator_motors.control[2]</td><td></td><td>0.0</td><td>0.8754014372825623</td></tr><tr><td>actuator_motors.control[3]</td><td></td><td>3.922773564313253e-11</td><td>0.7285342216491699</td></tr><tr><td>actuator_motors.control[4]</td><td></td><td>4.352030888443714e-14</td><td>0.8335923552513123</td></tr><tr><td>actuator_motors.control[5]</td><td></td><td>0.0</td><td>0.6565723419189453</td></tr><tr><td>actuator_motors.reversible_flags</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs_1.noutputs</td><td></td><td>9.0</td><td>9.0</td></tr><tr><td>actuator_outputs_1.output[0]</td><td></td><td>1000.0</td><td>1625.0</td></tr><tr><td>actuator_outputs_1.output[1]</td><td></td><td>1000.0</td><td>1683.0</td></tr><tr><td>actuator_outputs_1.output[10]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs_1.output[11]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs_1.output[12]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs_1.output[13]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs_1.output[14]</td><td></td><td>0.0</td><td>0.0</td></tr></tbody></table>",
+      "representation": "storage",
+      "_expandable": {
+       "content": "/rest/api/content/360458"
+      }
+     },
+     "_expandable": {
+      "editor": "",
+      "view": "",
+      "export_view": "",
+      "styled_view": "",
+      "anonymous_export_view": ""
+     }
+    },
+    "extensions": {
+     "position": "none"
+    },
+    "_links": {
+     "webui": "/pages/viewpage.action?pageId=360458",
+     "edit": "/pages/resumedraft.action?draftId=360458",
+     "tinyui": "/x/CoAF",
+     "self": "http://localhost:8091/rest/api/content/360458"
+    },
+    "_expandable": {
+     "container": "/rest/api/space/RT",
+     "metadata": "",
+     "operations": "",
+     "children": "/rest/api/content/360458/child",
+     "restrictions": "/rest/api/content/360458/restriction/byOperation",
+     "history": "/rest/api/content/360458/history",
+     "ancestors": "",
+     "descendants": "/rest/api/content/360458/descendant"
+    }
+   },
+   {
+    "id": "360459",
+    "type": "page",
+    "status": "current",
+    "title": "Test report sample (40322d93)",
+    "space": {
+     "id": 622593,
+     "key": "RT",
+     "name": "Range Test",
+     "type": "global",
+     "_links": {
+      "webui": "/display/RT",
+      "self": "http://localhost:8091/rest/api/space/RT"
+     },
+     "_expandable": {
+      "metadata": "",
+      "icon": "",
+      "description": "",
+      "retentionPolicy": "",
+      "homepage": "/rest/api/content/360452"
+     }
+    },
+    "version": {
+     "by": {
+      "username": "admin"
+     },
+     "when": "2026-12-07T09:08:00.924Z",
+     "message": "",
+     "number": 1,
+     "minorEdit": false,
+     "hidden": false,
+     "_links": {
+      "self": "http://localhost:8091/rest/experimental/content/360459/version/1"
+     },
+     "_expandable": {
+      "content": "/rest/api/content/360459"
+     }
+    },
+    "body": {
+     "storage": {
+      "value": "<p>Test report for run <strong>sample</strong> (ulog), from REDline.</p><h2>Findings</h2><ul><li>[critical] logged ERROR: &quot;[sensors] no barometer found on /dev/baro0 (2)&quot; (4x)</li><li>[info] estimator_status.states[2]: 1 single-sample spike, worst 0.108548 at t=116.36 s (17x the local noise)</li><li>[info] estimator_status.covariances[3]: 1 single-sample spike, worst 0.233922 at t=158.23 s (15x the local noise)</li></ul><h2>Channels</h2><table><tbody><tr><td>actuator_controls_0.control[0]</td><td></td><td>-0.5108709335327148</td><td>0.45387423038482666</td></tr><tr><td>actuator_controls_0.control[1]</td><td></td><td>-0.39470744132995605</td><td>0.22711358964443207</td></tr><tr><td>actuator_controls_0.control[2]</td><td></td><td>-0.3488435745239258</td><td>0.2722630202770233</td></tr><tr><td>actuator_controls_0.control[3]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_controls_0.control[4]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_controls_0.control[5]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_controls_0.control[6]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_controls_0.control[7]</td><td></td><td>-1.0</td><td>-1.0</td></tr><tr><td>actuator_outputs.noutputs</td><td></td><td>8.0</td><td>8.0</td></tr><tr><td>actuator_outputs.output[0]</td><td></td><td>900.0</td><td>900.0</td></tr><tr><td>actuator_outputs.output[1]</td><td></td><td>900.0</td><td>900.0</td></tr><tr><td>actuator_outputs.output[10]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[11]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[12]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[13]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[14]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[15]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[2]</td><td></td><td>900.0</td><td>900.0</td></tr><tr><td>actuator_outputs.output[3]</td><td></td><td>900.0</td><td>900.0</td></tr><tr><td>actuator_outputs.output[4]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[5]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[6]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[7]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[8]</td><td></td><td>0.0</td><td>0.0</td></tr><tr><td>actuator_outputs.output[9]</td><td></td><td>0.0</td><td>0.0</td></tr></tbody></table>",
+      "representation": "storage",
+      "_expandable": {
+       "content": "/rest/api/content/360459"
+      }
+     },
+     "_expandable": {
+      "editor": "",
+      "view": "",
+      "export_view": "",
+      "styled_view": "",
+      "anonymous_export_view": ""
+     }
+    },
+    "extensions": {
+     "position": "none"
+    },
+    "_links": {
+     "webui": "/pages/viewpage.action?pageId=360459",
+     "edit": "/pages/resumedraft.action?draftId=360459",
+     "tinyui": "/x/C4AF",
+     "self": "http://localhost:8091/rest/api/content/360459"
+    },
+    "_expandable": {
+     "container": "/rest/api/space/RT",
+     "metadata": "",
+     "operations": "",
+     "children": "/rest/api/content/360459/child",
+     "restrictions": "/rest/api/content/360459/restriction/byOperation",
+     "history": "/rest/api/content/360459/history",
+     "ancestors": "",
+     "descendants": "/rest/api/content/360459/descendant"
+    }
+   },
+   {
+    "id": "360460",
+    "type": "page",
+    "status": "current",
+    "title": "REDline roadmap 1796634481",
+    "space": {
+     "id": 622593,
+     "key": "RT",
+     "name": "Range Test",
+     "type": "global",
+     "_links": {
+      "webui": "/display/RT",
+      "self": "http://localhost:8091/rest/api/space/RT"
+     },
+     "_expandable": {
+      "metadata": "",
+      "icon": "",
+      "description": "",
+      "retentionPolicy": "",
+      "homepage": "/rest/api/content/360452"
+     }
+    },
+    "version": {
+     "by": {
+      "username": "admin"
+     },
+     "when": "2026-12-07T09:08:01.248Z",
+     "message": "",
+     "number": 1,
+     "minorEdit": false,
+     "hidden": false,
+     "_links": {
+      "self": "http://localhost:8091/rest/experimental/content/360460/version/1"
+     },
+     "_expandable": {
+      "content": "/rest/api/content/360460"
+     }
+    },
+    "body": {
+     "storage": {
+      "value": "<pre># REDline roadmap: apps, design rules, import\n\nEvery item ships as a vertical slice (API + UI + tests on **real recordings only**) and is ticked here when done.\nStatus of the original phases lives in `PROGRESS.md`.\n\n## Defense apps\n- [x] **Range Test**: test points, limits, auto pass/fail on ingest, live redlines, closure sign-off, findings, report\n- [x] **Procedures**: step-by-step execution stamped onto the run timeline (live + recorded)\n- [x] **Live Ops**: MAVLink UDP, HTTP push / Telegraf, ADS-B, replay; AI watch; operations map\n- [x] **Static Fire**: pressure transducer + thrust curves, redlines, impulse / burn time, PSD ringing, motor-to-motor\n- [x] **GSQR Trial Tracker / Requirement Verification Matrix**: GSQR/QR parameter \u2192 test \u2192 result \u2192 evidence\n- [x] **Flight Test Cards**: printable / tablet cards per sortie (points, limits, abort criteria) linked to data\n- [x] **Mission Replay**: 3D path (camera follows) + sensor line of sight + video + plots on one scrubbable timeline\n- [x] **FRACAS**: failure \u2192 root cause \u2192 fix \u2192 retest \u2192 close, linked to data\n- [x] **Config Tracker**: hardware / firmware / parameters per run, in-flight changes, diff vs any run or the previous run on the vehicle\n- [x] **Calibration Manager**: certificates + expiry; blocks tests on expired sensors\n- [x] **HIL Bench Manager**: bench bookings, setups, HIL results\n- [x] **Autonomy Data**: label segments, curate, export training datasets with lineage\n- [x] **Vendor \u2194 Govt Share Portal**: scoped grants (channels, time window), expiry, revoke, watermark, audit\n- [x] **Program Tracker**: milestones (gated on test plans), 5\u00d75 risks, test progress per program from real check results\n- [x] **Low-bandwidth Sync**: Rust edge agent (folder watch + MAVLink UDP \u2192 tlog), store-and-forward, resumable SHA-256 chunks, bandwidth cap, Ed25519-signed device identity\n- Protocols: [x] MAVLink \u00b7 [x] MIL-STD-1553 \u00b7 [x] ARINC 429 \u00b7 [x] IRIG 106 Ch10 (+ ICD import) \u00b7 [x] STANAG 4609 video (MISB 0601 KLV, footprint, remux)\n- [x] **Video Sync**: GoPro MP4 (GPMF GPS/IMU) is its own synced video; range/onboard videos attached with offset\n\n## Maritime apps\n- [x] **NMEA 0183 + AIS** ingest (files + live UDP), live AIS traffic on the operations map\n- [x] **Sea Trial**: vehicle surfaces \u2192 auto-upload \u2192 validation report &lt; 5 min\n- [x] **Vessel Record**: per-vessel config, hours, faults, maintenance\n- [x] **Nav Drift Analyzer**: GPS vs INS/DVL drift\n- [x] **Dive Profile Analyzer**: depth, pitch, roll, buoyancy per dive\n- [x] **Acoustic Signature**: noise PSD / frequency analysis\n- [x] **Endurance &amp; Battery**: energy per km, range prediction, battery health\n- [x] **Comms Link Quality**: acoustic modem / RF link vs distance and depth\n- [x] **Mission Map Replay**: planned vs actual path with AIS overlay\n- [x] **Vibration &amp; Hull Health**: structural vibration trends\n- [x] **Maintenance Scheduler**: running hours + next-failure prediction\n- [x] **Weather Overlay**: sea state / current vs vehicle performance\n- [x] **Sonar Viewer** (XTF) \u00b7 [x] **CTD** (Sea-Bird .cnv) \u00b7 [x] **NMEA 2000** \u00b7 [x] **ROS 2 bags** (.mcap / .db3, any message type incl. custom)\n- [x] **Certification Reports**: compliance PDFs linked to raw data (SHA-256)\n\n## Design rules (every screen)\n- Dark by default (control rooms, ranges in glare); light mode for reports / print\n- Dense, not pretty: data over decoration\n- Three status colours only: green pass, red fail, amber pending; everything else grey; always icon + label\n- One time cursor shared by plots, map, video and events \u00b7 charts in Nominal's time-series style (rows on one axis, legend column, event badges)\n- Keyboard: `Space` play, `\u2190/\u2192` step, `Z` reset zoom, `/` search, `C` compare\n- [x] Classification banner on top (configurable: e.g. RESTRICTED) \u00b7 [x] top bar \u00b7 [x] shortcuts (/, ?, Z, \u2190/\u2192, C)\n- Shell: banner \u00b7 top bar (program switcher, search, user) \u00b7 app sidebar (Home, Import, Explore, Live, Range,\n  Static, Sea, Autonomy, Programs, Share, Admin) \u2014 only apps that exist are shown\n\n## Connect (live sources)\n- [x] **Connect hub**: auto-discovery of anything sending MAVLink (UDP 14550\u201314559) or NMEA/AIS (10110\u201310119) \u2014 vehicle /\n  autopilot identified from its own heartbeat \u2014 one click records it; app catalog (QGroundControl, Mission Planner,\n  MAVProxy, PX4/ArduPilot SITL, OpenCPN, Signal K, AIS, ADS-B, Digitraffic, Python/LabVIEW/Telegraf, edge agent) with\n  the one setting each needs and auto-record when the first packet lands\n\n## Import (how data gets in)\nDone: drag &amp; drop of files / folders, format from first bytes, asset from hardware ID, queue with outcomes.\nDone: Mapping Wizard + lab templates (transposed / headerless / ';' / local-clock exports, calibration scale).\nDone: edge-agent folder scan. Next: asset QR, USB auto-detect.\n\nWays in: drag &amp; drop (files / folders) \u00b7 edge agent folder scan \u00b7 USB/SD auto-detect \u00b7 live streams (MAVLink UDP,\nNMEA) \u00b7 API / Python SDK \u00b7 connectors (PX4 Flight Review, URL; LabVIEW / MATLAB via push).\n\nPipeline on every file: \u2460 checksum (duplicates skipped) \u2192 \u2461 format from first bytes (ULog `ULog`, tlog\n`0xFE/0xFD`, Ch10 sync `0xEB25`, NMEA `$`/`!`, CSV header) \u2192 \u2462 asset from serial / UUID in the file \u2192 \u2463 time\n(GPS \u2192 real clock) \u2192 \u2464 parse \u2192 channels + units \u2192 \u2465 checks + workbook templates \u2192 \u2466 notify (&quot;Run 413 ready \u00b7\n1 check failed&quot;).\n\nUnknown CSV \u2192 **Mapping Wizard** (time column + format, asset, column \u2192 name + unit, save as lab template).\nAsset QR labels: scan to link a run to the right vehicle / vessel.\n\n## Hardening (P11) &amp; AI Hardening (P12)\n- [x] Helm chart (app tier; HA data stores via operators) \u00b7 [x] offline install bundle \u00b7 [x] backup + monthly restore drill\n- [x] load test vs budgets \u00b7 [x] bounded-memory streaming ingest (`deploy/bench_1gb.py`, real CSV repeated to 1 GB) \u00b7 [x] real 1 GB ULog run (4 real logs, 1,249 MB in 85.1 s, `deploy/bench_ulog.py`) \u00b7 [x] OWASP ASVS L2/L3 review + automated pen-test suite (`docs/security-review.md`) \u00b7 [x] P12 Analyst AI hardening (persistent sessions, air-gapped BM25 RAG, prompt-injection defense, grounding verifier) \u00b7 [ ] external CERT-In pen test\n</pre>",
+      "representation": "storage",
+      "_expandable": {
+       "content": "/rest/api/content/360460"
+      }
+     },
+     "_expandable": {
+      "editor": "",
+      "view": "",
+      "export_view": "",
+      "styled_view": "",
+      "anonymous_export_view": ""
+     }
+    },
+    "extensions": {
+     "position": "none"
+    },
+    "_links": {
+     "webui": "/display/RT/REDline+roadmap+1796634481",
+     "edit": "/pages/resumedraft.action?draftId=360460",
+     "tinyui": "/x/DIAF",
+     "self": "http://localhost:8091/rest/api/content/360460"
+    },
+    "_expandable": {
+     "container": "/rest/api/space/RT",
+     "metadata": "",
+     "operations": "",
+     "children": "/rest/api/content/360460/child",
+     "restrictions": "/rest/api/content/360460/restriction/byOperation",
+     "history": "/rest/api/content/360460/history",
+     "ancestors": "",
+     "descendants": "/rest/api/content/360460/descendant"
+    }
+   }
+  ],
+  "start": 0,
+  "limit": 100,
+  "size": 9,
+  "_links": {
+   "self": "http://localhost:8091/rest/api/content?spaceKey=RT&expand=body.storage%2Cversion%2Cspace&type=page",
+   "base": "http://localhost:8091",
+   "context": ""
+  }
+ }
+}

@@ -1,0 +1,853 @@
+{
+ "/user": {
+  "username": "root"
+ },
+ "/projects": [
+  {
+   "id": 2,
+   "path_with_namespace": "root/redline-1796635121"
+  }
+ ],
+ "/projects/2/issues": [
+  {
+   "id": 4,
+   "iid": 2,
+   "title": "Investigate sample: logged ERROR: \"[sensors] no barometer found on /dev/baro0 (2)\" (4x)",
+   "description": "REDline flagged run sample (http://localhost:3000/#/runs/b6f124cc-7466-45dd-9741-0d891ab04e14).\n\n- [critical] logged ERROR: \"[sensors] no barometer found on /dev/baro0 (2)\" (4x): \n- [info] estimator_status.states[2]: 1 single-sample spike, worst 0.108548 at t=116.36 s (17x the local noise): \n- [info] estimator_status.covariances[3]: 1 single-sample spike, worst 0.233922 at t=158.23 s (15x the local noise):",
+   "state": "opened",
+   "updated_at": "2026-12-07T09:20:44.013Z",
+   "author": {
+    "username": "root"
+   },
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/issues/2"
+  },
+  {
+   "id": 3,
+   "iid": 1,
+   "title": "Investigate px4_v6x_hexa_flight: t=459.1 s: 28 channels at once (actuator_motors.control[0], actuator_motors.control[1], actuator_outputs_1.output[2], actuator_outputs_1.output[5], control_allocator_status.unallocated_thrust[1]...), 18.6 s after logg",
+   "description": "REDline flagged run px4_v6x_hexa_flight (http://localhost:3000/#/runs/248d9959-e17c-4d65-94ea-7cdef42e6ca4).\n\n- [critical] t=459.1 s: 28 channels at once (actuator_motors.control[0], actuator_motors.control[1], actuator_outputs_1.output[2], actuator_outputs_1.output[5], control_allocator_status.unallocated_thrust[1]...), 18.6 s after logged \"[failsafe] Failsafe activated\": one event, look for a common cause: \n- [critical] t=440.6 s: 6 channels at once (actuator_motors.control[2], actuator_outputs_1.output[4], control_allocator_status.unallocated_torque[0], estimator_status.mag_strength_gs, estimator_status_1.mag_strength_gs...), 0.0 s after logged \"[failsafe] Failsafe activated\": one event, look for a common cause: \n- [warning] 28 channels (trajectory_setpoint.acceleration[0], trajectory_setpoint.acceleration[1], trajectory_setpoint.acceleration[2], trajectory_setpoint.jerk[2]...) have no samples for 69.04 s from t=371.52 s: \n- [warning] 12 channels froze together for 34.0 s from t=409.6 s (estimator_aid_src_rng_hgt.time_last_fuse, estimator_aid_src_rng_hgt_1.time_last_fuse, estimator_aid_src_rng_hgt_2.time_last_fuse, estimator_innovation_test_ratios.hagl_rate...): their source stopped updating: \n- [warning] vehicle_local_position.dist_bottom_var frozen at 9.68919e-05 for 15.6 s (156 samples) while it moves elsewhere in the run: \n- [warning] hover_thrust_estimate.accel_noise_var pinned at its min 1 in 13 separate episodes (22 samples): the sensor's range limit or an actuator at its travel stop: \n- [warning] 10 channels (vehicle_rates_setpoint.pitch, vehicle_rates_setpoint.pitch_rate_deg, vehicle_rates_setpoint.reset_integral, vehicle_rates_setpoint.roll...) have no samples for 1.10 s from t=439.45 s: \n- [warning] logged WARNING: \"[failsafe] Failsafe activated\":",
+   "state": "opened",
+   "updated_at": "2026-12-07T09:20:43.704Z",
+   "author": {
+    "username": "root"
+   },
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/issues/1"
+  }
+ ],
+ "/projects/2/merge_requests": [
+  {
+   "id": 2,
+   "iid": 1,
+   "title": "Agents that review runs on their own; AI answers come with evidence charts",
+   "description": null,
+   "state": "opened",
+   "updated_at": "2026-12-07T09:19:36.370Z",
+   "author": {
+    "username": "root"
+   },
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/merge_requests/1"
+  }
+ ],
+ "/projects/2/repository/commits": [
+  {
+   "id": "e3479cfba0adc7346cad9a188736b33876420160",
+   "title": "MCP server, team context for investigations, any AI provider with the org's own key",
+   "message": "MCP server, team context for investigations, any AI provider with the org's own key\n\n- POST /api/mcp: the Analyst's 25 read-only tools for Claude, Cursor or any MCP client; REDline auth and RBAC\n- team_context: chat / issues / commits related to a run (its own vocabulary + time) in investigate, brief, Problems\n- org AI provider: local, Claude (org or site key) or OpenAI-compatible endpoint; key checked then sealed (0021);\n  refused on air-gapped installs\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-07T13:34:40.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/e3479cfba0adc7346cad9a188736b33876420160"
+  },
+  {
+   "id": "f0bd7542117875386fbd4082e1895b251235ac7b",
+   "title": "Sources portal: connect Mattermost / GitLab, search chat and code next to runs",
+   "message": "Sources portal: connect Mattermost / GitLab, search chat and code next to runs\n\n- sources + source_items tables (0020); tokens sealed with AES-GCM (CONNECTOR_KEY), checked before saving\n- sync_source worker job swaps the index in one transaction; only title, link, snippet copied\n- Cmd-K search and Analyst retrieval include source items; external viewers and other orgs see none; audited\n- Connections > Sources portal with vendored brand logos; Jira, Confluence, SharePoint, Teams, Slack listed as coming\n- Real test: REDline alerts for 3 real flight logs -> real Mattermost -> synced back -> found by search\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-07T13:34:39.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/f0bd7542117875386fbd4082e1895b251235ac7b"
+  },
+  {
+   "id": "13c84922784403819c3d1a85ff3b00a48e79b9d5",
+   "title": "API image 1.54 GB -> 918 MB: ffmpeg built with only the STANAG remux path",
+   "message": "API image 1.54 GB -> 918 MB: ffmpeg built with only the STANAG remux path\n\nDebian's ffmpeg (457 MB with every codec, X11 and GPU library) replaced by ffmpeg 7.1.6 compiled with mpegts in,\nmp4 out, h264/hevc/mpeg2 parsers + decoders: 3.9 MB, links only libc/libm. Tarball pinned by SHA-256, PGP-checked\nagainst the FFmpeg release key. Real STANAG 4609 flight: 646/646 frame checksums identical to Debian's remux.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-07T04:07:36.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/13c84922784403819c3d1a85ff3b00a48e79b9d5"
+  },
+  {
+   "id": "396fb8ee9bf97ba01ad32f97b78acacab530a9bd",
+   "title": "ClickHouse: Delta+ZSTD(3) timestamps, ZSTD(3) values: samples 22% smaller",
+   "message": "ClickHouse: Delta+ZSTD(3) timestamps, ZSTD(3) values: samples 22% smaller\n\nReal sensor clocks jitter, which defeats DoubleDelta. Measured on 28.8 M real samples (avionics bench, multirotor,\nsea trials), bits/sample: t 20.6 -> 13.8, v 12.6 -> 12.0. Same insert time; ZSTD(6) only 3% more for 2x slower\nmerges; Float32 rejected (changes 7.7% of values). Live table: 118.5 -> 92.6 MiB after OPTIMIZE.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-07T04:05:27.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/396fb8ee9bf97ba01ad32f97b78acacab530a9bd"
+  },
+  {
+   "id": "a1c1b07e9254296b420fcea808521e9176b3f57a",
+   "title": "Org admins can delete runs and programs; raw files stored once per org",
+   "message": "Org admins can delete runs and programs; raw files stored once per org\n\n- DELETE /runs/{id}, DELETE /programs/{id}?confirm=<name> (org admin only, audited): rows found by walking\n  foreign keys, ClickHouse samples + rollups, every raw object version, derived files. DB first, then storage.\n- Raw files keyed by content (org/sha256/<hash>): the same bytes in another program cost no space; a shared\n  file is only removed when no run uses it.\n- UI: Delete program (type the name) under Members, Delete run in run Details, both admin only.\n- Fix: Tracker weekly chart used the server's local date against UTC run times (wrong week on Monday mornings IST).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-07T03:13:46.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/a1c1b07e9254296b420fcea808521e9176b3f57a"
+  },
+  {
+   "id": "231a44a00e19101cad4bd657e3e14cd84248b00b",
+   "title": "ClickHouse: stop unbounded internal logs (query log kept 7 days, rest off)",
+   "message": "ClickHouse: stop unbounded internal logs (query log kept 7 days, rest off)\n\n4.2 GB of ClickHouse diagnostic tables after a few weeks on one laptop, growing on every install.\nConfig shipped in compose and the offline bundle. Audit/security logs live in Postgres, unaffected.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-07T02:51:26.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/231a44a00e19101cad4bd657e3e14cd84248b00b"
+  },
+  {
+   "id": "d954cbc0b0e127d35feffe433d90d1bfacb4797a",
+   "title": "Fix CI lint: split two long asserts in test_health",
+   "message": "Fix CI lint: split two long asserts in test_health\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T15:26:17.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/d954cbc0b0e127d35feffe433d90d1bfacb4797a"
+  },
+  {
+   "id": "c63ea83428c30afd29baaf688c4ffa478a5c63eb",
+   "title": "Real OpenC3 COSMOS: OPS-SAT CCSDS packets -> COSMOS -> REDline, 303,493 samples identical",
+   "message": "Real OpenC3 COSMOS: OPS-SAT CCSDS packets -> COSMOS -> REDline, 303,493 samples identical\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T15:21:47.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/c63ea83428c30afd29baaf688c4ffa478a5c63eb"
+  },
+  {
+   "id": "e2223924561f089febb5d8bb474c0c4b67cbb862",
+   "title": "PROGRESS: Node-RED, OPC UA, Yamcs tested; operating modes measured and not merged",
+   "message": "PROGRESS: Node-RED, OPC UA, Yamcs tested; operating modes measured and not merged\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T15:00:11.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/e2223924561f089febb5d8bb474c0c4b67cbb862"
+  },
+  {
+   "id": "913c17fdfa896da4bd8c0c55f318a6aa9a4417a9",
+   "title": "Real Yamcs mission control: OPS-SAT CCSDS packets -> Yamcs -> REDline; CSV keeps UTC start",
+   "message": "Real Yamcs mission control: OPS-SAT CCSDS packets -> Yamcs -> REDline; CSV keeps UTC start\n\nYamcs 5.14 (Docker) receives 303,493 real ESA OPS-SAT samples as CCSDS packets over its TCP TM link;\nREDline imports its exportParameterValues CSV through the URL connector: 9 channels identical.\nFix: CSV with zoned ISO-8601 times ('...Z') now keeps the run's wall-clock UTC start.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T14:45:35.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/913c17fdfa896da4bd8c0c55f318a6aa9a4417a9"
+  },
+  {
+   "id": "39eba09ff991d311801457ab3a0c4f9b096cc439",
+   "title": "Real Node-RED and OPC UA (Telegraf) feeds into REDline; clean OPC UA channel names",
+   "message": "Real Node-RED and OPC UA (Telegraf) feeds into REDline; clean OPC UA channel names\n\nNode-RED flow posts the real IMU CSV: 17,070 rows x 6 columns identical.\nOPC UA stand (asyncua) -> Telegraf inputs.opcua -> push: every sample is a served value.\nFix: a line-protocol tag repeating the field name (OPC UA node id) no longer ends up in the channel name.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T14:32:04.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/39eba09ff991d311801457ab3a0c4f9b096cc439"
+  },
+  {
+   "id": "dcbd97addfa6f2477e9edf3361c5f1cf1d5f4b1c",
+   "title": "Engineer verdicts: AI learns from Real fault / Normal on each finding",
+   "message": "Engineer verdicts: AI learns from Real fault / Normal on each finding\n\nVerdicts relabel look-alike findings on the asset's past and future runs; a\nconfirmed fault goes to the findings register with the engineer's note.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T14:03:18.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/dcbd97addfa6f2477e9edf3361c5f1cf1d5f4b1c"
+  },
+  {
+   "id": "b30fa92b5d1b588b78d5e4692904f4a41a6b03c5",
+   "title": "Ask AI > Problems: findings listed with no prompt, badge + toast on Ask AI",
+   "message": "Ask AI > Problems: findings listed with no prompt, badge + toast on Ask AI\n\nGET /analyst/problems ranks every recent run (worst, unreviewed first) without\nthe LLM. The Ask AI panel opens on a Problems tab; the button shows a count of\nunreviewed problem runs and toasts new ones.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T13:46:30.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/b30fa92b5d1b588b78d5e4692904f4a41a6b03c5"
+  },
+  {
+   "id": "d4e7aca6c3967012c403bd561334516f291c3aa1",
+   "title": "Benchmarks on two new real datasets (SKAB pump, ALFA fixed-wing) + honest scorecard",
+   "message": "Benchmarks on two new real datasets (SKAB pump, ALFA fixed-wing) + honest scorecard\n\n- skab.py: real pump testbed, 34 labelled faults, replayed oldest-first like the product: 9/34 caught.\n- alfa.py: real Carbon-Z UAV, 33 engine / control-surface failures: 5/33 caught, 6/10 healthy flights\n  flagged (different missions).\n- esa.py: window size via ESA_WINDOW_S (5 / 15 min measured: no gain).\n- PROGRESS: four engine changes tried and reverted with numbers (slow levels, within-run normal,\n  worst-stretch judgement, wider windows); next = flight-phase-aware normal.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T06:07:41.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/d4e7aca6c3967012c403bd561334516f291c3aa1"
+  },
+  {
+   "id": "502ad6c03328bc7ccaaddec68afb90be9ff6096a",
+   "title": "Ask AI daily brief: what needs attention today, across every program",
+   "message": "Ask AI daily brief: what needs attention today, across every program\n\n- insights.daily_brief + analyst tool: runs ingested in the last N hours (all readable programs), worst first,\n  with lead findings, what changed, similar past cases with engineer records, trends, and reviewed yes/no.\n- Prompt: \"what's new / what should we do today\" -> daily_brief -> prioritised to-do, unreviewed critical first.\n- Test on real logs: PX4 baro-error flight leads unreviewed; clean CTD cast counted quiet; marked reviewed once\n  an engineer records a finding.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T05:10:54.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/502ad6c03328bc7ccaaddec68afb90be9ff6096a"
+  },
+  {
+   "id": "e43abca039b47f7288e2cf0c3df11318dcd0fc10",
+   "title": "Recurring breaks become known behaviour; honest ESA satellite score",
+   "message": "Recurring breaks become known behaviour; honest ESA satellite score\n\n- learned.mark_recurring: a finding whose channels broke together (Jaccard >= 0.5, at most 2x as hard) in\n  >= 2 of the last 10 runs is downgraded to info \"recurring, seen in N of the last 10 runs\"; the run joins\n  the normal. run_scan reads the recent runs' findings; the ESA benchmark does the same.\n- ESA-AD Mission1 2001-2002: was 13/14 anomalies with 712/730 days flagged; now 5/14 with 1.4 false-alarm\n  days per month. The 9 misses are slow drifts that a 1-minute window cannot see.\n- PROGRESS: corrects the ROAD figure in 3582305 (15/30 -> 12/29).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T04:57:03.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/e43abca039b47f7288e2cf0c3df11318dcd0fc10"
+  },
+  {
+   "id": "19bea1a6fffa5ebcd1989f4fa58fb5bf7a1abd1d",
+   "title": "Ask AI investigate: learned/transient evidence leads, signal-quality notes follow",
+   "message": "Ask AI investigate: learned/transient evidence leads, signal-quality notes follow\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T04:20:15.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/19bea1a6fffa5ebcd1989f4fa58fb5bf7a1abd1d"
+  },
+  {
+   "id": "041bb8d15ea4433b38a3518fbbca5d77e2bb792c",
+   "title": "Wear trends from drift away from the learned normal; benchmark scripts for UAV-FD, ROAD, ESA-AD",
+   "message": "Wear trends from drift away from the learned normal; benchmark scripts for UAV-FD, ROAD, ESA-AD\n\n- asset_trends: normal learned from an asset's first runs, each later run's median deviation followed; a channel\n  drifting monotonically past its healthy yardstick is reported. Real UAV-FD motor-6 progression (healthy -> 5 % ->\n  10 % chip): VIBE.VibeX only; all-healthy sequence: nothing.\n- deploy/integrations/benchmarks: re-runnable scorecards on the public datasets (paths via env), ESA pickles read\n  with a restricted unpickler.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T04:10:22.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/041bb8d15ea4433b38a3518fbbca5d77e2bb792c"
+  },
+  {
+   "id": "3582305c409788c433ec6940f9bedc32f8a63512",
+   "title": "Findings engine v2: relationships, root cause order, live scoring, Ask AI investigations",
+   "message": "Findings engine v2: relationships, root cause order, live scoring, Ask AI investigations\n\n- Each feature judged against its learned partners on other channels (ridge on the 5 most related): findings say\n  which signal stopped following which, and which channel broke first. Message-rate feature per message.\n- Transient detector: seconds where more channels jump than in any healthy second. Same scorer runs live:\n  liveagent scores each new second of a live run against its asset's history -> LEARNED event + live.learned.\n- New unit with < 3 runs borrows the fleet normal (same program + format).\n- Ask AI tools: investigate (findings + what changed + similar cases + trends in one call), asset_trends,\n  what_changed (config diff + values never flown clean), similar_cases (findings, comments, FRACAS records).\n- Real data: ROAD CAN attacks (ORNL) 15/30 caught within ~1 s naming the attacked ID (was 6/30), 8/9 normal\n  drives quiet; UAV-FD 10 % chip 6/6, 5 % chip 5/6, held-out healthy 2/6 quiet (5-flight history).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T04:07:04.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/3582305c409788c433ec6940f9bedc32f8a63512"
+  },
+  {
+   "id": "2a1c968ddf8072bacbbdf2a17e9c73a158c4cfbf",
+   "title": "Learned normal: per-asset anomaly engine replaces hard-coded health lists",
+   "message": "Learned normal: per-asset anomaly engine replaces hard-coded health lists\n\n- learned.py: per-second features (mean/spread/rate + 8 learned spectrum bands for >=100 Hz channels), context and\n  slow states dropped from the data, joint PCA model, per-feature yardsticks from leave-one-out healthy runs,\n  channels breaking together grouped into one finding with time and direction. No channel names, no fault lists.\n- health.py: HEALTH regex, baseline, subsystem/diagnosis rules and the 'impact' wording removed; features stored per\n  run in a derived MinIO bucket; flagged runs never join the normal; POST /runs/{id}/health/normal (audited) lets an\n  engineer teach a new condition.\n- UAV-FD (real hexarotor, 6 healthy + 12 faulty, judged only against earlier flights): 10 % chipped blade 5/6 found\n  (vibration in 4), healthy 4/6 quiet, 5 % chip 0/6. Findings stay 'warning' until 5 runs of history.\n- Fix: spectrum band names from the jittering sample rate split one sensor into different features per run.\n- UI: learning progress on the findings tile, 'Mark run as normal'. Analyst reasons about causes itself.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T02:57:06.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/2a1c968ddf8072bacbbdf2a17e9c73a158c4cfbf"
+  },
+  {
+   "id": "9caea05ce738bb1962676958f5192529ed554896",
+   "title": "Run health in the UI: automatic-findings tile + jump-to list on the run page, critical findings on home alerts, health.critical event for connections",
+   "message": "Run health in the UI: automatic-findings tile + jump-to list on the run page, critical findings on home alerts, health.critical event for connections\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T02:16:55.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/9caea05ce738bb1962676958f5192529ed554896"
+  },
+  {
+   "id": "10a2a4d73e6a7a8f01a00d4bb94232d8512e6210",
+   "title": "Analyst: retry while the local model server is still loading (cold start answered 500); AI eval 7/7",
+   "message": "Analyst: retry while the local model server is still loading (cold start answered 500); AI eval 7/7\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T01:53:06.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/10a2a4d73e6a7a8f01a00d4bb94232d8512e6210"
+  },
+  {
+   "id": "c289c09dfbf52f794375e9488d2489cca1d47bee",
+   "title": "PROGRESS: AI insights (run health), C: space blocker",
+   "message": "PROGRESS: AI insights (run health), C: space blocker\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T01:14:08.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/c289c09dfbf52f794375e9488d2489cca1d47bee"
+  },
+  {
+   "id": "ee7b8c29e63dce5f55e787e623ab3f0217c6fa4f",
+   "title": "Health: incidents, diagnoses, grouped baselines; finding times on the run clock; AI eval harness",
+   "message": "Health: incidents, diagnoses, grouped baselines; finding times on the run clock; AI eval harness\n\n- incidents: >=3 channels misbehaving within 2 s = one incident, linked to the logged event before it\n  (PX4 hexa: 28 channels at t=459 s, 18.6 s after the failsafe -> impact)\n- baseline grouped per subsystem; only the worse direction counts (p95 / noise up; sats / RSSI down)\n- diagnoses from subsystems out of history together: vibration + control error -> propeller/motor\n  damage. UAV-FD: fires on the chipped-blade flight, on none of the 4 healthy flights (leave-one-out)\n- bug: live finding times were relative to the first scanned sample, not the run start (368.8 s off)\n- deploy/integrations/ai_eval.py: real files with a known truth, scored answers of the AI analyst\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T01:13:58.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/ee7b8c29e63dce5f55e787e623ab3f0217c6fa4f"
+  },
+  {
+   "id": "ad2b0472e083a6cbb78910afa28bea10757574ae",
+   "title": "Run health: automatic findings on every ingest + run_health tool for the AI analyst",
+   "message": "Run health: automatic findings on every ingest + run_health tool for the AI analyst\n\nExplainable checks from every sample: logged errors, dropouts (grouped across channels), frozen sensors\n(grouped), saturation, spikes, redundant sensors disagreeing (angle-aware), and health indicators (vibration,\nEKF, temperatures, error counters, control error) outside every earlier run of the same asset.\nMeasured on real data: PX4 baro error, PX4 failsafe + impact spikes at 459.4 s, UAV-FD chipped blade\n(VIBE above all 4 healthy flights), GNSS freeze on the nUWAy shuttle, GoPro GPS loss; zero findings on\nthe parked truck, CTD cast, ISS ephemeris, ArduSub bench, Ch10.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T00:47:07.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/ad2b0472e083a6cbb78910afa28bea10757574ae"
+  },
+  {
+   "id": "d3d76696ee52dd385c2b477cb755c5dd1dae4c04",
+   "title": "PROGRESS: quick fixes, CI smoke, pinned deps",
+   "message": "PROGRESS: quick fixes, CI smoke, pinned deps\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T00:12:23.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/d3d76696ee52dd385c2b477cb755c5dd1dae4c04"
+  },
+  {
+   "id": "a1ec7b02d221b490036efc864cf4b301e099ae72",
+   "title": "Pin every Python dependency (api/constraints.txt) for the image and CI",
+   "message": "Pin every Python dependency (api/constraints.txt) for the image and CI\n\nA cache-less rebuild pulled fastapi 0.165.1 + opentelemetry-api 1.46: every request 500'd and the API never\nbecame healthy. Versions now come from the release image that passed Playwright (+ today's scipy/sgp4).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-05T00:12:08.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/a1ec7b02d221b490036efc864cf4b301e099ae72"
+  },
+  {
+   "id": "f2431220eafcc76fe56b65bd681de0790dd6d5d2",
+   "title": "CI: full-stack smoke job (compose up, Keycloak login, RBAC, audit, real-file ingest); smoke.py now fails on errors",
+   "message": "CI: full-stack smoke job (compose up, Keycloak login, RBAC, audit, real-file ingest); smoke.py now fails on errors\n\nNeeds a CI licence in the REDLINE_LICENSE repo secret; skipped with a warning until then.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T23:56:45.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/f2431220eafcc76fe56b65bd681de0790dd6d5d2"
+  },
+  {
+   "id": "6a63cc66364ec3eec76eee7bfc4327c0ec1ba280",
+   "title": "CSV \u00b5s/ms time columns (raw PX4 ulog2csv), ADS-B callsigns on the map, no CMD/TERR/ORGN/home tracks",
+   "message": "CSV \u00b5s/ms time columns (raw PX4 ulog2csv), ADS-B callsigns on the map, no CMD/TERR/ORGN/home tracks\n\n- raw ulog2csv output (timestamp = boot \u00b5s) now lines up with the ULog exactly; time [ms] / t_us scale too\n- sbs_tcp saves MSG,1 callsigns to run meta; map names aircraft 'EZY85MH (406B90)'\n- ArduPilot waypoints, terrain lookups, EKF origins and MAVLink home are no longer drawn as vehicles\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T23:55:20.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/6a63cc66364ec3eec76eee7bfc4327c0ec1ba280"
+  },
+  {
+   "id": "86c02179aca1011a5f996b3172670834b2b342ca",
+   "title": "PROGRESS: .mat, Signal K, space slices; C: disk-full blocker",
+   "message": "PROGRESS: .mat, Signal K, space slices; C: disk-full blocker\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T22:10:54.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/86c02179aca1011a5f996b3172670834b2b342ca"
+  },
+  {
+   "id": "fb7510285554120a41ca0a356d74e88975b9cee5",
+   "title": "Space: CCSDS OEM + TLE (SGP4) import, satellites on the map",
+   "message": "Space: CCSDS OEM + TLE (SGP4) import, satellites on the map\n\nReal NASA JSC ISS ephemeris (OEM 2.0, EME2000) and CelesTrak NORAD TLEs. Two independent sources agree on the\nISS ground track within 2 km after EME2000/TEME -> Earth-fixed (IAU-76 precession, IAU-82 GMST) -> WGS84.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T21:55:37.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/fb7510285554120a41ca0a356d74e88975b9cee5"
+  },
+  {
+   "id": "f0ae34f8292c6dcdb361a1ae41613690fcf62349",
+   "title": "Live Signal K connector (signalk_tcp): subscribes to a boat's Signal K server, SI units, own vessel + AIS on the map",
+   "message": "Live Signal K connector (signalk_tcp): subscribes to a boat's Signal K server, SI units, own vessel + AIS on the map\n\nReal signalk-server 2.38 fed real NMEA captures -> TCP 8375 -> REDline live feed. Shared TCP line reader with the\nADS-B receiver feed; lint clean.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T21:41:47.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/f0ae34f8292c6dcdb361a1ae41613690fcf62349"
+  },
+  {
+   "id": "9a8d052a843f9e9e014bdf1d453ae7c14be1b44a",
+   "title": "MATLAB .mat import (scipy): Mission Planner ArduPilot export + plain workspace vectors; upload picker shows .bin/.mat",
+   "message": "MATLAB .mat import (scipy): Mission Planner ArduPilot export + plain workspace vectors; upload picker shows .bin/.mat\n\nReal data: UAV-FD hexarotor, chipped blade (Zenodo 7648996, CC BY 4.0), verified against a MAT v5 reader\nwritten from the spec. Adds sgp4 for the coming orbit slice.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T21:33:27.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/9a8d052a843f9e9e014bdf1d453ae7c14be1b44a"
+  },
+  {
+   "id": "0e679d1cceba9026765f6cc60162c474c075a723",
+   "title": "Integration: PX4 Flight Review + URL connectors against the real services; PROGRESS for the full app sweep",
+   "message": "Integration: PX4 Flight Review + URL connectors against the real services; PROGRESS for the full app sweep\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T21:26:25.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/0e679d1cceba9026765f6cc60162c474c075a723"
+  },
+  {
+   "id": "8a3658e1d78e7852254754aae50d0a2df46e5f92",
+   "title": "Integration: Python SDK as a pip-installed client on a real flight (upload, checks, report, live push with link loss)",
+   "message": "Integration: Python SDK as a pip-installed client on a real flight (upload, checks, report, live push with link loss)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T21:20:59.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/8a3658e1d78e7852254754aae50d0a2df46e5f92"
+  },
+  {
+   "id": "501274881da72585b19ef0e1b71ba558d6d8d727",
+   "title": "Integration: Rust edge agent on a real 86.8 MB flight over a bad link (offline, kill + resume, bandwidth cap, UDP capture)",
+   "message": "Integration: Rust edge agent on a real 86.8 MB flight over a bad link (offline, kill + resume, bandwidth cap, UDP capture)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T21:19:46.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/501274881da72585b19ef0e1b71ba558d6d8d727"
+  },
+  {
+   "id": "6092b967e64ed945892d9c044b0e347d827b0d58",
+   "title": "Integration: real AIS-catcher demodulates a real 162 MHz AIS recording into a REDline NMEA live feed",
+   "message": "Integration: real AIS-catcher demodulates a real 162 MHz AIS recording into a REDline NMEA live feed\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T21:14:44.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/6092b967e64ed945892d9c044b0e347d827b0d58"
+  },
+  {
+   "id": "db346446e9c8e94b21039dabb123b24fd4e05306",
+   "title": "Live ADS-B from a receiver (sbs_tcp: dump1090/readsb/PiAware); map drops pre-fix positions near 0,0",
+   "message": "Live ADS-B from a receiver (sbs_tcp: dump1090/readsb/PiAware); map drops pre-fix positions near 0,0\n\n- Real readsb decodes real Mode S messages (TU Delft, EZY85MH) -> SBS :30003 -> REDline live feed -> aircraft track\n- Real Mission Planner auto-connects to a real ArduPlane stream and records its own tlog; REDline ingests it,\n  all 1844 positions identical to the source. Found: pre-GPS-lock positions (lat -0.00003) drew the track to 0,0.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T21:12:54.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/db346446e9c8e94b21039dabb123b24fd4e05306"
+  },
+  {
+   "id": "5a8c46ec5d5036aac612b334eefa5e436ef886c5",
+   "title": "DataFlash: split multi-instance messages (IMU[1], XKF1[1]...), FMTU units, UTC only with a GPS week",
+   "message": "DataFlash: split multi-instance messages (IMU[1], XKF1[1]...), FMTU units, UTC only with a GPS week\n\nReal ArduPlane 4.6.2 VTOL log (PinPoint, Zenodo 23214783, CC BY 4.0), 4 MiB prefix inflated\nfrom the published zip by fetch_real (zipprefix source). Verified against the independent byte walker.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T20:23:04.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/5a8c46ec5d5036aac612b334eefa5e436ef886c5"
+  },
+  {
+   "id": "34a84732aca4498260570a355632b82e846454ec",
+   "title": "Fix: array indices were read as units, merging axes into one channel",
+   "message": "Fix: array indices were read as units, merging axes into one channel\n\n'gyro_rad[0]', '[1]', '[2]' (pyulog's own ulog2csv export of a real flight) became ONE channel 'gyro_rad', unit '0',\nwith 3x the samples interleaved. Same rule hit CSV import, the import wizard and (since today) live push.\nOne split_unit(): a bracket holding only a number is an index, not a unit. Real export: 16 channels x 17,070 samples.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T20:10:38.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/34a84732aca4498260570a355632b82e846454ec"
+  },
+  {
+   "id": "3d2c62566744dfdd5c45cee20e3c8b70bbc6e6b3",
+   "title": "Integration: real OpenCPN 5.14 relays real NMEA (gpsd Hemisphere capture) into a REDline live feed",
+   "message": "Integration: real OpenCPN 5.14 relays real NMEA (gpsd Hemisphere capture) into a REDline live feed\n\nDataConnections written in OpenCPN's own 24-field format (UDP in 10130 -> UDP out to the Connect port); ini restored.\nAll 9 channels arrive incl. GGA lat/lon.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T20:03:17.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/3d2c62566744dfdd5c45cee20e3c8b70bbc6e6b3"
+  },
+  {
+   "id": "79389df59503d20d3bef9f5e2fe7d51f3c17336c",
+   "title": "Integration: real QGroundControl 5 forwards a real MAVLink stream into a REDline live feed",
+   "message": "Integration: real QGroundControl 5 forwards a real MAVLink stream into a REDline live feed\n\nConfigured through QGC's own settings file (backed up/restored): vehicle UDP link on 14600, auto-connect off\n(REDline owns 14550 on the same host), MAVLink forwarding to the Connect port. 108 channels recorded.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T19:59:37.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/79389df59503d20d3bef9f5e2fe7d51f3c17336c"
+  },
+  {
+   "id": "be0b28cf19395bafe97237a03ff181a3a250f6b6",
+   "title": "Ingest: skip the lightweight DELETE when a run has no rows yet",
+   "message": "Ingest: skip the lightweight DELETE when a run has no rows yet\n\nEvery first ingest issued two DELETEs against the whole samples table (1-6 s each in the query log, plus\nmutation load on concurrent reads). A primary-key existence check costs milliseconds. Live stack: tlog 1.6 -> 0.8 s,\nCSV 1.1 -> 0.6 s; reparse still deletes (102,420 rows before and after, no duplicates).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T19:52:54.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/be0b28cf19395bafe97237a03ff181a3a250f6b6"
+  },
+  {
+   "id": "ebcc4f7bdb0c7bbbc57a5ea683cfd7c0ee58dee4",
+   "title": "Map shows ArduPilot flights (POS/AHR2/GPS Lat,Lng,Alt); README + PROGRESS for the integration testbed",
+   "message": "Map shows ArduPilot flights (POS/AHR2/GPS Lat,Lng,Alt); README + PROGRESS for the integration testbed\n\nReal ArduPlane flight: 2,000-point vehicle track over Euboea plus the 5 mission waypoints.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T19:39:51.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/ebcc4f7bdb0c7bbbc57a5ea683cfd7c0ee58dee4"
+  },
+  {
+   "id": "c3e710a391aebab731be9233db7d30b7a3052974",
+   "title": "ArduPilot DataFlash (.bin) import on a real ArduPlane flight",
+   "message": "ArduPilot DataFlash (.bin) import on a real ArduPlane flight\n\nMission Planner's native log had no importer (415). Reads it with pymavlink's DFReader (already a dependency):\nTYPE.Field channels scaled by the log's own FMT/MULT, absolute UTC from the log's GPS clock, firmware banner,\nmodes and errors as events; detected by magic bytes because .bin is shared with XTF and ROS.\nVerified against an independent byte walker on the real UnATRaP flight (NTUA, CC BY 4.0): counts, Lat, Roll, GPS time.\nFull 38.8 MB flight on the live stack: 374 channels, 9.5M samples, 13.9 s.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T19:36:20.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/c3e710a391aebab731be9233db7d30b7a3052974"
+  },
+  {
+   "id": "d5c8a698d7efa5bb7b40ba170f7097f552f25000",
+   "title": "Push feeds keep units: 'accel_x [m/s2]' becomes channel + unit; real-app integration scripts",
+   "message": "Push feeds keep units: 'accel_x [m/s2]' becomes channel + unit; real-app integration scripts\n\nFound by running the real Telegraf against the live stack: HTTP push left unit empty while CSV upload\nparsed it. Adds deploy/integrations: MAVProxy live relay, Telegraf push, Signal K decode cross-check,\ngeneric upload reporter. Telegraf test asserts units end to end.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T19:22:14.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/d5c8a698d7efa5bb7b40ba170f7097f552f25000"
+  },
+  {
+   "id": "448b7c027661734b36189ef935c57326269bc334",
+   "title": "Long-format CSV (channel,timestamp,value): real ESA OPS-SAT telemetry ingests",
+   "message": "Long-format CSV (channel,timestamp,value): real ESA OPS-SAT telemetry ingests\n\nSpace/NASA/Influx exports ship one row per sample; the wide-only CSV parser rejected them\n('bad time value'). Columns are found by name, samples grouped per channel and time-ordered.\nTested on the real OPS-SAT OPSSAT-AD file (9 channels, 303,493 samples) against a csv-module reference.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-04T19:17:23.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/448b7c027661734b36189ef935c57326269bc334"
+  },
+  {
+   "id": "ac618ff7ed3627e8416483440268e766cad85207",
+   "title": "Sector picker: Defense / Maritime / Space / Everything shows only that sector's apps",
+   "message": "Sector picker: Defense / Maritime / Space / Everything shows only that sector's apps\n\n- first sign-in asks \"What are you testing?\"; switch any time from the top bar (remembered per browser)\n- filters the app rail, program tabs (ICDs, HIL, Autonomy), Connect catalog and import format hints\n- view only: data, links and access are unchanged; run tabs stay data-driven\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-02T02:29:14.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/ac618ff7ed3627e8416483440268e766cad85207"
+  },
+  {
+   "id": "a6bdf46dcb7f96d534278e112c86596d6c4c6e6d",
+   "title": "ROS 2 bag import (.mcap/.db3) on a real shuttle bag; re-measure 1 GB ULog ingest (85.1 s)",
+   "message": "ROS 2 bag import (.mcap/.db3) on a real shuttle bag; re-measure 1 GB ULog ingest (85.1 s)\n\n- parsers.parse_ros2 via rosbags: every numeric field of every topic, custom types from the bag's\n  schemas, header.stamp time, quaternion -> roll/pitch/yaw, REP 103 units, rosout/String events\n- testdata: first 120 s of the real nUWAy2 autonomous shuttle bag (MIT), copied byte-for-byte to\n  MCAP and SQLite3 storage\n- bench_ulog on the compiled build with rollups: 1,249 MB of real PX4 logs in 85.1 s (< 120 s)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-02T01:39:31.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/a6bdf46dcb7f96d534278e112c86596d6c4c6e6d"
+  },
+  {
+   "id": "fd1da410748bf257e9b46ee4f8f5a0a89b02b5ca",
+   "title": "Ship binaries only: compile the API with Nuitka, add an offline signed licence",
+   "message": "Ship binaries only: compile the API with Nuitka, add an offline signed licence\n\n- API/worker/live image holds one compiled module (app.*.so); no .py source of ours in any layer,\n  and the build fails if one slips in. Migrations ship as bytecode (alembic sourceless).\n- Licence: EdDSA-signed JWT (customer, expiry, max users) in REDLINE_LICENSE, checked offline against\n  a built-in public key. Compiled build refuses to start without it; expired -> 402; user cap on invite.\n- deploy/licence.py issues licences (vendor only); install.sh installs redline.lic; Helm via secret.\n- python -m does not run compiled modules: live agent and backup use python -c entry points.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-01T23:23:34.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/fd1da410748bf257e9b46ee4f8f5a0a89b02b5ca"
+  },
+  {
+   "id": "f33badf5a73a10481352b7801b08ab36fe6605e8",
+   "title": "ASVS L2 third pass: 10 findings fixed (admin consoles off the LAN, live socket re-auth, SSRF to own services, UDP spoofing, invites)",
+   "message": "ASVS L2 third pass: 10 findings fixed (admin consoles off the LAN, live socket re-auth, SSRF to own services, UDP spoofing, invites)\n\n- High: Keycloak :8080 (master realm) and MinIO console :9001 bound to loopback (were on every interface, plain HTTP)\n- Live WebSocket re-checks token + membership every 60 s (expired / removed users kept streaming)\n- SSRF: webhooks and URL imports can no longer reach REDline's own services (by name or address)\n- MAVLink / NMEA UDP feeds record only their first sender (or allow_from); others dropped before parsing\n- Invites failed (500) since the password policy: one-time passwords now always satisfy it\n- Site installs no longer accept localhost sign-in redirects (DEV_ORIGIN_* placeholders, set by installer)\n- Workbooks: only the author or a writer can delete\n- nginx re-resolves api/keycloak per request: recreating the API no longer leaves the site on 502\n- kc.py: Keycloak shares the app origin, so the callback check matches the app redirect only\n- docs/security-review.md: third pass, method, findings 18-27, what was checked and fine, open decisions\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-01T19:52:21.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/f33badf5a73a10481352b7801b08ab36fe6605e8"
+  },
+  {
+   "id": "bf541686a0324c0b089ce102f9c064a3ef1f349c",
+   "title": "Offline install rehearsal passes on a clean LUKS box with no network; fix 4 install bugs it found",
+   "message": "Offline install rehearsal passes on a clean LUKS box with no network; fix 4 install bugs it found\n\n- deploy/rehearse_offline.sh: Docker-in-Docker box, --network none, Docker root on LUKS2; install, HTTPS,\n  sign-in, real PX4 import, backup + restore drill, 0 image pulls. Releases its loop/dm devices on exit.\n- Fresh-install Keycloak crash: the password policy rejected the demo users' plain passwords on realm\n  import -> realm ships PBKDF2-SHA512 hashes (same sign-in, policy unchanged)\n- install.sh: encryption check uses the top mount (stacked mounts gave 2 lines); waits for sign-in, not\n  just the API; prints container states + logs on timeout (5 min)\n- backup.py: helper container runs as the caller's uid (non-root image could not write the backup dir)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-01T18:24:53.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/bf541686a0324c0b089ce102f9c064a3ef1f349c"
+  },
+  {
+   "id": "eeeed3832339f3f7c1b43ed5e85346f661e1a586",
+   "title": "Capacity: min/max rollups for zoomed-out plots, faster plot responses, load limits written down",
+   "message": "Capacity: min/max rollups for zoomed-out plots, faster plot responses, load limits written down\n\n- ClickHouse samples_minmax (1 s / 100 s levels) filled by materialized views; worker backfills old runs\n- Plot path: channel index + columnar result + numpy, JSONResponse without per-element encoding\n- deploy/capacity.py: users ramp in the stack network + plotting during a 1.25 GB import\n- Result: 8 back-to-back users p95 208 ms; server saturates ~90 q/s, 0 errors (docs: performance#capacity)\n- Compose: restart unless-stopped on every service (web exited when it started before Keycloak resolved)\n- API_WORKERS 8 (compose + Helm); kc.py honours REDLINE_URL for TLS installs\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-01T17:38:29.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/eeeed3832339f3f7c1b43ed5e85346f661e1a586"
+  },
+  {
+   "id": "4362a910fa5423c74eba7bd1b74c08796e0c4e2a",
+   "title": "Security re-review (ASVS L2): close master-realm exposure, bound resumable uploads, non-root web, Helm fixes",
+   "message": "Security re-review (ASVS L2): close master-realm exposure, bound resumable uploads, non-root web, Helm fixes\n\n- nginx proxies only the redline realm; /realms/master -> 404\n- uploads: size <= 200 GiB, <= 10 open per owner, 7-day abandoned sweep, 17 MB chunk cap at nginx + 413 in API\n- web image runs as uid 101 on 8080/8443; Helm web pod non-root, writable emptyDirs (fixes start after TLS change)\n- Helm OIDC issuer follows the same-origin sign-in\n- docs/security-review.md findings 13-17; TLS 1.0/1.1 refused, dependency scans clean\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-01T15:03:22.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/4362a910fa5423c74eba7bd1b74c08796e0c4e2a"
+  },
+  {
+   "id": "dff53df7dc18d6e95fdbda073429a47c77dd65e6",
+   "title": "Ingest: read ULog once (metadata from the parsed log), overlap ClickHouse inserts with parsing",
+   "message": "Ingest: read ULog once (metadata from the parsed log), overlap ClickHouse inserts with parsing\n\nReal bench: 314 MB log 40.5 -> 30.5 s, 4 logs / 1,249 MB 89.1 -> 65.3 s. Review finding 8.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-01T14:46:10.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/dff53df7dc18d6e95fdbda073429a47c77dd65e6"
+  },
+  {
+   "id": "ffe37c135f00a6ad94806bcd9034b461bcd59ae0",
+   "title": "Duration limits: below/outside bounds, data gaps end a stretch; fix stale share comment; CI actions on Node 24",
+   "message": "Duration limits: below/outside bounds, data gaps end a stretch; fix stale share comment; CI actions on Node 24\n\nReview findings 11 and 14. Gap split verified on a real PX4 flight with a 69 s attitude-setpoint dropout.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-01T14:38:47.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/ffe37c135f00a6ad94806bcd9034b461bcd59ae0"
+  },
+  {
+   "id": "bce6421e26a97c5d22bc68edc9b2ac76412a9465",
+   "title": "Fix 0019 downgrade: drop deviceless browser uploads before restoring NOT NULL",
+   "message": "Fix 0019 downgrade: drop deviceless browser uploads before restoring NOT NULL\n\nCI's alembic round-trip failed because test runs leave browser uploads with no device.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-01T11:43:29.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/bce6421e26a97c5d22bc68edc9b2ac76412a9465"
+  },
+  {
+   "id": "b1ef65024ebfeff18f22aac0102a83104dcd9ab9",
+   "title": "Review fixes: scoped limits, windowed rate, TLS, encryption at rest, resumable upload, codecs, grouped nav",
+   "message": "Review fixes: scoped limits, windowed rate, TLS, encryption at rest, resumable upload, codecs, grouped nav\n\n- Limits judge only linked runs (or every run for program-wide redlines), inside an optional\n  evaluation window; link at import, from the verdict matrix, test card sync or live start (0018)\n- Rate limits use the slope between adjacent window means (default 10 sample intervals)\n- Web serves TLS 1.2/1.3 with a self-signed cert on first start; Keycloak on the same origin\n- MinIO SSE with a site key; installer checks for a LUKS Docker root\n- Resumable chunked browser uploads over 16 MB on the edge chunk store (0019)\n- ClickHouse samples codecs (DoubleDelta/Gorilla + ZSTD), applied to existing tables at start\n- Program page grouped into Data / Test / Assets & lab / Program; run Details > Re-parse\n- Docs, SDK and tests updated\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-01T10:41:19.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/b1ef65024ebfeff18f22aac0102a83104dcd9ab9"
+  },
+  {
+   "id": "24289774018a075a89efba1fe5ff0925bb2c9bc0",
+   "title": "Docs: product manual and architecture review",
+   "message": "Docs: product manual and architecture review\n\n- docs/: getting started, guides for every application (data, test, live and edge, avionics, video, autonomy,\n  maritime, sharing, tracker, AI Analyst, administration, performance), glossary, file formats, API reference and a\n  system overview. Structured like Nominal's guides and glossary; every claim checked against the code.\n- docs/architecture/review-2026-12.md: 16 ranked findings from a feature-by-feature review of UI, API and pipelines,\n  with measurements on real data (e.g. -41 % sample storage with ClickHouse codecs on a 104 M-sample run).\n- hardening.md: real 1 GB ULog result replaces the old extrapolation.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-01T03:35:33.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/24289774018a075a89efba1fe5ff0925bb2c9bc0"
+  },
+  {
+   "id": "a147733485b1f99cb1a442cb1df89fa5b96377d0",
+   "title": "AI Analyst: cap local model output at 1,200 tokens",
+   "message": "AI Analyst: cap local model output at 1,200 tokens\n\nA long list in a tool result made qwen3:8b write for minutes on an 8 GB GPU (model partly offloaded), so the call hit\nthe 180 s timeout. With the cap, 'Which runs failed checks?' answers correctly from real check results in 68 s, and\nthe browser journey passes again (21/21).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-01T03:27:10.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/a147733485b1f99cb1a442cb1df89fa5b96377d0"
+  },
+  {
+   "id": "f156eb9564395ac9dd3b72f2cf0cc03b92234b52",
+   "title": "AI Analyst: qwen3 default with real context, optional Claude provider (two gates, audited)",
+   "message": "AI Analyst: qwen3 default with real context, optional Claude provider (two gates, audited)\n\n- Found and fixed the root cause of off-target answers: Ollama silently cut every prompt to 2048 tokens, dropping the\n  system prompt and the question. _llm now detects truncation from usage.prompt_tokens and fails with a clear 503;\n  setup uses a 16k-context model. Local reasoning off by default (LLM_REASONING=none): 4x faster per tool step.\n- Default local model qwen3:8b (was llama3.1:8b); PX4/MAVLink conventions in the system prompt; channel_stats states\n  NED altitude explicitly. On the real hexa flight: peak altitude 20.24 m, correct, ~20 s on an 8 GB laptop GPU.\n- Optional Claude (claude-opus-5-5) via the official anthropic SDK: only when the site sets ANTHROPIC_API_KEY AND an\n  Org Admin switches the org (orgs.ai_provider, migration 0017, audited). Same hardened tool loop; Claude's blocks are\n  replayed verbatim within a turn; server-side refusal fallbacks on. Provider + model recorded on every query.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-12-01T03:02:36.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/f156eb9564395ac9dd3b72f2cf0cc03b92234b52"
+  },
+  {
+   "id": "7daf5bb336eefa810c5ee9d858947f209ffda413",
+   "title": "Ingest: process pool so parallel uploads use parallel cores; real 1 GB ULog benchmark passes",
+   "message": "Ingest: process pool so parallel uploads use parallel cores; real 1 GB ULog benchmark passes\n\nBenchmark on 4 genuine ~310 MB PX4 Flight Review logs (1,249 MB, 285 M samples) found ingest threads sharing one\ncore under the GIL (131 s, fail). parse_run now runs ingest in a spawned ProcessPoolExecutor (fresh pool + retry if a\nchild dies): 89.1 s with the worker capped at 8 CPUs, inside the 2 min budget.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T22:58:55.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/7daf5bb336eefa810c5ee9d858947f209ffda413"
+  },
+  {
+   "id": "a2ec3d72339bccf11a8bcb955c73f301338b444b",
+   "title": "Connect: app cards show real connection state",
+   "message": "Connect: app cards show real connection state\n\nClicking Connect now starts listening on the app's port at once (feed tagged with the app id), so the card shows\nWaiting -> Connected (agent received data in the last few seconds) -> No data for N s, survives closing the drawer\nand reloading, and has Disconnect. Hints appear after 20 s of silence. Discovery's stale view of a port a feed owns\nis no longer shown.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T22:38:04.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/a2ec3d72339bccf11a8bcb955c73f301338b444b"
+  },
+  {
+   "id": "2dd00e168ef77148525b9c716744439afee2fd96",
+   "title": "Connect hub: auto-discovers apps already sending MAVLink / NMEA / AIS (vehicle + autopilot from its heartbeat), one-click or automatic recording, per-app one-time setup (QGC, Mission Planner, MAVProxy, PX4/ArduPilot SITL, OpenCPN, Signal K, AIS, ADS-B, push/SDK, edge agent); discovery hands ports to feeds safely (select() releases before bind)",
+   "message": "Connect hub: auto-discovers apps already sending MAVLink / NMEA / AIS (vehicle + autopilot from its heartbeat), one-click or automatic recording, per-app one-time setup (QGC, Mission Planner, MAVProxy, PX4/ArduPilot SITL, OpenCPN, Signal K, AIS, ADS-B, push/SDK, edge agent); discovery hands ports to feeds safely (select() releases before bind)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T21:14:08.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/2dd00e168ef77148525b9c716744439afee2fd96"
+  },
+  {
+   "id": "9bdf4116fb6d3b5379371d29dad9af91d308cfbc",
+   "title": "Merge feat/ai-hardening, feat/defense-autonomy, feat/maritime-suite",
+   "message": "Merge feat/ai-hardening, feat/defense-autonomy, feat/maritime-suite\n\n- migrations chained 0014 analyst \u2192 0015 defense/autonomy \u2192 0016 maritime (up/down/up verified on Postgres)\n- models.py rebuilt from main + each branch's appended classes (union merge had dropped AnalystSession.updated_at)\n- external viewers denied org-wide asset / vessel reads (deny-by-default; pre-existing /assets gap fixed too)\n- Maritime run tab only on marine formats (NMEA 0183/2000, CTD, XTF), not on drone flights\n- e2e smoke over every new page/tab on real recordings; docs: 1 GB bench described as what it is\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T20:38:08.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/9bdf4116fb6d3b5379371d29dad9af91d308cfbc"
+  },
+  {
+   "id": "4a1bd03db13fc00a352d3e2f93ac9c4477dd6db6",
+   "title": "Merge branch 'feat/defense-autonomy' into integrate/three-tracks",
+   "message": "Merge branch 'feat/defense-autonomy' into integrate/three-tracks\n\n# Conflicts:\n#\tPROGRESS.md\n#\tapi/app/models.py\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T20:24:48.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/4a1bd03db13fc00a352d3e2f93ac9c4477dd6db6"
+  },
+  {
+   "id": "6bb6832a2e8ad07aa2c0364e883624fb0fa47553",
+   "title": "Merge branch 'feat/ai-hardening' into integrate/three-tracks",
+   "message": "Merge branch 'feat/ai-hardening' into integrate/three-tracks\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T20:24:31.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/6bb6832a2e8ad07aa2c0364e883624fb0fa47553"
+  },
+  {
+   "id": "ff164929fd2a1b42b306787e7675e9ce6a0fdbaf",
+   "title": "feat(maritime): complete Maritime Suite (CNV/XTF/N2K parsers, DB/migration 0014, analytics, certification, UI)",
+   "message": "feat(maritime): complete Maritime Suite (CNV/XTF/N2K parsers, DB/migration 0014, analytics, certification, UI)\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T19:38:10.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/ff164929fd2a1b42b306787e7675e9ce6a0fdbaf"
+  },
+  {
+   "id": "3c7140bc2fa58ccef531f667133f7f1014ce59d5",
+   "title": "P12 Analyst AI Hardening, 1 GB Streaming Ingest Verification, and Pen-Test Security Hardening",
+   "message": "P12 Analyst AI Hardening, 1 GB Streaming Ingest Verification, and Pen-Test Security Hardening\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T19:31:53.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/3c7140bc2fa58ccef531f667133f7f1014ce59d5"
+  },
+  {
+   "id": "e32ad31d2a6407e24f33f78413955a594eeae2cd",
+   "title": "Defense Apps (Test Cards, FRACAS, Calibration, HIL) + P10 Autonomy Data (migration 0014)",
+   "message": "Defense Apps (Test Cards, FRACAS, Calibration, HIL) + P10 Autonomy Data (migration 0014)\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T19:28:25.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/e32ad31d2a6407e24f33f78413955a594eeae2cd"
+  },
+  {
+   "id": "2619a8cec90a9e0a1ea712d4aca2be318dfad26e",
+   "title": "Hardening (P11): Helm chart (HPA, PDBs, default-deny NetworkPolicies, non-root read-only pods, migration hook; kubeconform clean), offline install bundle + installer, backup + restore drill (re-hashes every raw file, exact per-run sample counts, audit log append-only after restore), real-data load test (p95 201 ms @16 users with API workers), OWASP ASVS L2 review + fixes (Keycloak password policy + lockout, API rate limit, HSTS, pip CVEs)",
+   "message": "Hardening (P11): Helm chart (HPA, PDBs, default-deny NetworkPolicies, non-root read-only pods, migration hook; kubeconform clean), offline install bundle + installer, backup + restore drill (re-hashes every raw file, exact per-run sample counts, audit log append-only after restore), real-data load test (p95 201 ms @16 users with API workers), OWASP ASVS L2 review + fixes (Keycloak password policy + lockout, API rate limit, HSTS, pip CVEs)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T17:45:46.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/2619a8cec90a9e0a1ea712d4aca2be318dfad26e"
+  },
+  {
+   "id": "48315261beb54312b78475ffca9d5c1ef6b3f3e0",
+   "title": "Edge Agent (P7): Rust static binary (2 MB) \u2014 folder watch + MAVLink UDP capture to .tlog, local store-and-forward, resumable SHA-256-checked chunks, bandwidth cap, Ed25519 device key signing every request; API: device registry + revoke, signed requests (\u00b15 min), chunked uploads with resume and whole-file SHA-256 before ingest (migration 0013); Edge devices tab; CI job",
+   "message": "Edge Agent (P7): Rust static binary (2 MB) \u2014 folder watch + MAVLink UDP capture to .tlog, local store-and-forward, resumable SHA-256-checked chunks, bandwidth cap, Ed25519 device key signing every request; API: device registry + revoke, signed requests (\u00b15 min), chunked uploads with resume and whole-file SHA-256 before ingest (migration 0013); Edge devices tab; CI job\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T17:20:14.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/48315261beb54312b78475ffca9d5c1ef6b3f3e0"
+  },
+  {
+   "id": "9c5725035dd8ee0ceca47c26a87db8412f0f3e57",
+   "title": "Mission Replay: Replay tab (3D map rides with the vehicle, sensor line of sight at the cursor, video + value table, key signals, events) on the one workbook timeline; plots keep real data gaps (no line across a no-fix stretch)",
+   "message": "Mission Replay: Replay tab (3D map rides with the vehicle, sensor line of sight at the cursor, video + value table, key signals, events) on the one workbook timeline; plots keep real data gaps (no line across a no-fix stretch)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T17:09:32.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/9c5725035dd8ee0ceca47c26a87db8412f0f3e57"
+  },
+  {
+   "id": "05362fcbcae751b34578aeec71c96f8f6b371c0e",
+   "title": "Program Tracker (P6): milestones (timeline, overdue, gated on a test plan), 5x5 risk matrix + register, test points planned/flown/closed + requirement coverage + findings + weekly activity computed from real data (migration 0012)",
+   "message": "Program Tracker (P6): milestones (timeline, overdue, gated on a test plan), 5x5 risk matrix + register, test points planned/flown/closed + requirement coverage + findings + weekly activity computed from real data (migration 0012)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T17:03:30.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/05362fcbcae751b34578aeec71c96f8f6b371c0e"
+  },
+  {
+   "id": "c206a61952e2b28669033ff87036419deb2f4d1b",
+   "title": "STANAG 4609: MPEG-TS demux + MISB ST 0601 KLV (checksum-verified; non-standard tag lengths reported, not mis-scaled), video/KLV alignment from stream PTS, H.264 remuxed to MP4 by ffmpeg stream copy (worker image), sensor footprint + line of sight on the map; real Day Flight clip",
+   "message": "STANAG 4609: MPEG-TS demux + MISB ST 0601 KLV (checksum-verified; non-standard tag lengths reported, not mis-scaled), video/KLV alignment from stream PTS, H.264 remuxed to MP4 by ffmpeg stream copy (worker image), sensor footprint + line of sight on the map; real Day Flight clip\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T16:58:08.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/c206a61952e2b28669033ff87036419deb2f4d1b"
+  },
+  {
+   "id": "f595f953c44b7417aaecab8bb2d8a50ecbed3811",
+   "title": "Share Portal (P5): grant a run to a person or external org, chosen channels + time window, expiry, revoke; grantee sees only the grant (data clamped, other channels 403), watermarked view + CSV export, every view/query/export in the owner's audit log; Shares tab with access log; Shared-with-me page; demo govt-lab external user; Static fire tab only for force units",
+   "message": "Share Portal (P5): grant a run to a person or external org, chosen channels + time window, expiry, revoke; grantee sees only the grant (data clamped, other channels 403), watermarked view + CSV export, every view/query/export in the owner's audit log; Shares tab with access log; Shared-with-me page; demo govt-lab external user; Static fire tab only for force units\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T16:32:13.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/f595f953c44b7417aaecab8bb2d8a50ecbed3811"
+  },
+  {
+   "id": "68d785b608a46b79639187f78b1acb22de3d4b81",
+   "title": "P9 avionics buses: IRIG 106 Chapter 10 reader (TMATS, time F1, MIL-STD-1553 F1, ARINC 429 F0), ARINC 429 standard labels with SSM/parity gating, program ICD import (CSV) + re-parse, Avionics ICDs tab, TMATS panel; real KC-135 recording decodes to Edwards AFB; kn is knots not kN; docs",
+   "message": "P9 avionics buses: IRIG 106 Chapter 10 reader (TMATS, time F1, MIL-STD-1553 F1, ARINC 429 F0), ARINC 429 standard labels with SSM/parity gating, program ICD import (CSV) + re-parse, Avionics ICDs tab, TMATS panel; real KC-135 recording decodes to Edwards AFB; kn is knots not kN; docs\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T16:14:05.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/68d785b608a46b79639187f78b1acb22de3d4b81"
+  },
+  {
+   "id": "b421a453c96ab6d9835d6e89b4a90c6d88a523c7",
+   "title": "Static Fire (P3): tare, burn window (contiguous, spike-proof), total impulse, avg/peak thrust, motor class, Isp, separate pressure logger aligned at ignition rise, Welch PSD + ringing check, hang-fire check, motor-to-motor compare, printable report; RASP .eng parser; real HANARO KNSB firing verified against the team's own results + TMT I284W 1997/1999",
+   "message": "Static Fire (P3): tare, burn window (contiguous, spike-proof), total impulse, avg/peak thrust, motor class, Isp, separate pressure logger aligned at ignition rise, Welch PSD + ringing check, hang-fire check, motor-to-motor compare, printable report; RASP .eng parser; real HANARO KNSB firing verified against the team's own results + TMT I284W 1997/1999\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T15:57:56.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/b421a453c96ab6d9835d6e89b4a90c6d88a523c7"
+  },
+  {
+   "id": "53bb598a9b10120d40f9b5192b9eafb4806776fc",
+   "title": "Requirements tab: GSQR verification matrix (essential/desirable summary, status icon+word, test points, verdicts, sign-off, evidence SHA-256), add requirement with category/target/reference, CSV export + printable report",
+   "message": "Requirements tab: GSQR verification matrix (essential/desirable summary, status icon+word, test points, verdicts, sign-off, evidence SHA-256), add requirement with category/target/reference, CSV export + printable report\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T15:46:49.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/53bb598a9b10120d40f9b5192b9eafb4806776fc"
+  },
+  {
+   "id": "7d283e486c6a3213d6587b13b72e4f965dd78d00",
+   "title": "Mapping Wizard + lab templates: guess layout (delimiter, header, transposed rows, time column/format, units) from real lab exports, map once with calibration scale/offset and logger clock zone, save as lab template; templates auto-apply on every ingest path (migration 0009)",
+   "message": "Mapping Wizard + lab templates: guess layout (delimiter, header, transposed rows, time column/format, units) from real lab exports, map once with calibration scale/offset and logger clock zone, save as lab template; templates auto-apply on every ingest path (migration 0009)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T15:44:42.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/7d283e486c6a3213d6587b13b72e4f965dd78d00"
+  },
+  {
+   "id": "d83cada104e068d72c62c820d8d6ee0edcb23192",
+   "title": "Video Sync (P4): GoPro MP4 = run (stdlib GPMF parser: GPS with fix only, accel, gyro, UTC) + its own video; attach range/onboard videos with offset; Range streaming via short-lived signed links; Video player panel follows timeline, plot hover and playback",
+   "message": "Video Sync (P4): GoPro MP4 = run (stdlib GPMF parser: GPS with fix only, accel, gyro, UTC) + its own video; attach range/onboard videos with offset; Range streaming via short-lived signed links; Video player panel follows timeline, plot hover and playback\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T15:33:54.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/d83cada104e068d72c62c820d8d6ee0edcb23192"
+  },
+  {
+   "id": "537fdfdf00a4fc46d53df81b9df27493a342c050",
+   "title": "Charts: Nominal multi-row time series (rows share one time axis), hover tooltip on the hovered row, grouped event badges with counts, + Add channel on the Channels chart; overview shows key signals stacked",
+   "message": "Charts: Nominal multi-row time series (rows share one time axis), hover tooltip on the hovered row, grouped event badges with counts, + Add channel on the Channels chart; overview shows key signals stacked\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T15:20:04.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/537fdfdf00a4fc46d53df81b9df27493a342c050"
+  },
+  {
+   "id": "d215981ec3440792e1fcbaf8a2cbad6601ddf563",
+   "title": "Plots in Nominal's time series style: legend column (row / axis / channel + value at cursor), step strip + event markers above the plot, wall-clock UTC axis, axis label in series colour; Channels tab and Live use the same chart",
+   "message": "Plots in Nominal's time series style: legend column (row / axis / channel + value at cursor), step strip + event markers above the plot, wall-clock UTC axis, axis label in series colour; Channels tab and Live use the same chart\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T14:24:11.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/d215981ec3440792e1fcbaf8a2cbad6601ddf563"
+  },
+  {
+   "id": "765ceab8ff9b6d77f669ab313bb5f29fbb966527",
+   "title": "Live view shows real data (history, anchored window, quiet state); idle feeds auto-close; dark / light mode",
+   "message": "Live view shows real data (history, anchored window, quiet state); idle feeds auto-close; dark / light mode\n\n- Live view loads the feed's recent history (10 min) so opening a feed shows real data, and anchors the time\n  window to the newest real sample instead of the wall clock (no more empty axes scrolling past)\n- \"Quiet\" is based on when REDline last RECEIVED data (server-side, Redis), not on sample stamps (AIS reports\n  carry each ship's own time); banner states how long and when; per-source thresholds\n- Sparse channels (an AIS ship reporting every few minutes) widen their window to show the last report; empty\n  readouts show \"\u2014\" instead of NaN\n- Live agent closes feeds silent for 30 min (LIVE_IDLE_STOP_S) and saves them as runs; grace period after a\n  restart so genuinely live feeds aren't cut; no more zombie LIVE sessions\n- Settings menu on the avatar: profile, Appearance (Light / Dark / System, remembered per browser, follows the\n  OS on System), sign out; dark token set; charts use the validated dark palette column; map follows the theme\n- Tests: idle close (quiet closed, busy kept, restart grace); Playwright theme suite (switch, persists, back)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T11:18:43.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/765ceab8ff9b6d77f669ab313bb5f29fbb966527"
+  },
+  {
+   "id": "2434171178e3bbd7998126042ba856797330d514",
+   "title": "Fix uneven tables (System page and all others); System page in workbook style",
+   "message": "Fix uneven tables (System page and all others); System page in workbook style\n\n- Root cause for every table: td overflow-wrap:anywhere let a column shrink to one character, and a blanket\n  nowrap on small cells made long notes squeeze their neighbours (\"REDline app\" one letter per line). Cells now\n  break only genuinely long words; nowrap kept for mono values and pills\n- System page: status tiles (services up, API version, slowest check), Services panel with fixed columns and\n  three-state status, Consoles as link cards; checked at 1440 px and 900 px\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T10:57:18.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/2434171178e3bbd7998126042ba856797330d514"
+  },
+  {
+   "id": "f832a66bdbd351bce55f35e7a9dd22592cb75dca",
+   "title": "Run page as a Nominal-style workbook: channels sidebar, tabs, panel grid, value table, logs, timeline playback",
+   "message": "Run page as a Nominal-style workbook: channels sidebar, tabs, panel grid, value table, logs, timeline playback\n\n- Workbook layout: full-height CHANNELS sidebar (signal icon, name, unit), mono tabs (Overview \u00b7 Motion \u00b7\n  Attitude & control \u00b7 Position \u00b7 Sensors \u00b7 Power & system \u00b7 Channels \u00b7 Checks & events \u00b7 Config \u00b7 Details)\n- Overview: summary tiles + what to look at, Geo panel + Value table side by side, Motion time series, Logs panel\n- Group tabs lay out their panels in a two-column grid; all panels share zoom, cursor and flight-mode bands\n- Bottom timeline: scrub bar with run span, zoom window and event markers (error / warning / info), cursor,\n  play / pause / step (Space , .), speed, UTC timestamp at the cursor; plots, map, value table and procedure\n  marks all follow the same cursor (plot registry + seekPlots)\n- GET /runs/{id}/values: each channel's latest value at or before the cursor (one ClickHouse query); cursor starts\n  where the flight data starts\n- Ask AI moved into the top bar (the floating button covered the timeline)\n- Tests: values-at-cursor checked against pyulog on the real hexa flight; Playwright suites updated to tabs and\n  timeline scrubbing (procedure marks)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T10:24:40.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/f832a66bdbd351bce55f35e7a9dd22592cb75dca"
+  },
+  {
+   "id": "2505bee717b329582211ff3ba7e5fbaafdc9e522",
+   "title": "UI: Nominal-style light workspace \u2014 icon rail, breadcrumbs, command search, flat panels, red placeholder mark",
+   "message": "UI: Nominal-style light workspace \u2014 icon rail, breadcrumbs, command search, flat panels, red placeholder mark\n\n- Light, flat design system: white panels on a light grey workspace, hairline borders, small radii, mono\n  uppercase labels and tabs, black mono action buttons\n- Shell: red square placeholder mark (final logo later), section / program breadcrumb, centred \"Search or type\n  a command\", shortcut help, avatar, sign out; 56px icon rail with tooltips (accessible names kept)\n- Panels get Nominal chrome (grip \u00b7 title \u00b7 actions); charts on light axes/grids; map on a light globe\n- Series palette switched to the light-surface column of the validated palette (CVD dE 11.8 on white; legends\n  always on as the relief for sub-3:1 slots)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T10:14:15.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/2505bee717b329582211ff3ba7e5fbaafdc9e522"
+  },
+  {
+   "id": "23edd5ef5899a58d4fc2210c13f4eb45fc88e328",
+   "title": "Requirement Verification Matrix / GSQR tracker (API): requirement \u2192 test points \u2192 verdicts \u2192 evidence",
+   "message": "Requirement Verification Matrix / GSQR tracker (API): requirement \u2192 test points \u2192 verdicts \u2192 evidence\n\n- Requirements gain GSQR category (essential / desirable), reference and target (migration 0008)\n- GET /programs/{id}/verification: per requirement the linked test points, latest verdicts, closure sign-off and\n  raw-file SHA-256 evidence; status verified / failed / in_progress / not_covered; summary per category;\n  untraced test points listed\n- CSV export and printable HTML compliance report (browser \u2192 PDF), both audited\n- Test on the real Kenworth drive: essential QR verified on real evidence, essential QR failing on the real\n  overspeed, desirable QR not covered\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T10:08:22.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/23edd5ef5899a58d4fc2210c13f4eb45fc88e328"
+  },
+  {
+   "id": "e95cb2642f1a2b3c7388630ffa54b0de6b25f714",
+   "title": "Home per wireframe: Today, Alerts, Program health, recent runs with asset and checks",
+   "message": "Home per wireframe: Today, Alerts, Program health, recent runs with asset and checks\n\n- /home adds today (runs in 24 h, failed checks, live tests now), alerts (failed checks, live REDLINE / WATCH\n  events, failed imports) and per-program health (test points closed / total, next open point, open findings)\n- Home screen: three dense cards + recent runs table (asset, duration, checks \u2713/\u2715 n/m, needs review / passed),\n  three status colours with icon + text\n- Test on the real truck: one failed check (overspeed), one of two test points closed, next point named\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T10:04:56.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/e95cb2642f1a2b3c7388630ffa54b0de6b25f714"
+  },
+  {
+   "id": "758c36f95a8d84102b8c238b7505c9121986e514",
+   "title": "Fix Ask AI blank page + squeezed panel; banner off by default; error boundaries; AI failed-checks tool",
+   "message": "Fix Ask AI blank page + squeezed panel; banner off by default; error boundaries; AI failed-checks tool\n\n- Ask AI blanked the whole app: newer Chrome's scrollIntoView returns a Promise, which an expression-bodied\n  effect handed to React as its cleanup (\"l is not a function\"). All effects now use block bodies\n- Analyst panel layout: grid rows assumed the \"model offline\" notice; with the model online the input stretched\n  and squeezed the conversation. Now a column layout; e2e asserts the conversation gets the room\n- Error boundaries around the page and the AI panel: an error shows in place, the app stays usable\n- Classification banner off unless CLASSIFICATION is set (user request)\n- Narrow windows: tables scroll inside their card instead of breaking words; audit table wrapped\n- Analyst tool runs_with_failed_checks (all readable programs, which test points failed, how, when): the local\n  model now answers \"Which runs failed checks?\" with real runs, values and times\n- Tests: analyst tool on the real truck overspeed; Playwright Ask AI regression (no page errors, real answer)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T09:58:10.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/758c36f95a8d84102b8c238b7505c9121986e514"
+  },
+  {
+   "id": "c1fcb8b78805ec0c366b9a97b5df7e91bb67ad19",
+   "title": "PROGRESS: maritime, shell, import, config tracker",
+   "message": "PROGRESS: maritime, shell, import, config tracker\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T01:25:20.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/c1fcb8b78805ec0c366b9a97b5df7e91bb67ad19"
+  },
+  {
+   "id": "377f94a96dd504d3091295afee5f66acee238b02",
+   "title": "Config Tracker: hardware, firmware and every parameter per run; what changed vs any run or the previous flight",
+   "message": "Config Tracker: hardware, firmware and every parameter per run; what changed vs any run or the previous flight\n\n- Ingest records the full PX4 parameter set at boot and every in-flight change (time-stamped)\n- GET /runs/{id}/config (identity, parameters, changes, previous run on the same vehicle by asset or board ID)\n- GET /runs/{id}/config/diff?against=<run>|previous: identity diffs, changed / only-here / only-there parameters\n- Run page Configuration section: identity chips, in-flight changes (jump to the moment), searchable diff\n- Tests on real logs: AUAV-X2.1 vs Pixhawk 4 Pro diff checked against pyulog, previous-run logic, access;\n  Playwright config suite; roadmap updated\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T01:25:06.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/377f94a96dd504d3091295afee5f66acee238b02"
+  },
+  {
+   "id": "7f95981bcbd69dbdfea33c2e695e0fb4cc6916a7",
+   "title": "Import: multi-file / folder drop, format from first bytes, asset from hardware ID, import queue with outcomes",
+   "message": "Import: multi-file / folder drop, format from first bytes, asset from hardware ID, import queue with outcomes\n\n- Import screen: drop files or whole folders (recursive), choose files / folder, two concurrent uploads with\n  progress, DBC in the same drop paired with CAN logs (NMEA .log files sniffed so they don't need one)\n- Format detection from first bytes for missing / odd extensions: ULog magic, MAVLink tlog (\u00b5s stamp + 0xFE/0xFD),\n  NMEA, CSV (UTF-8 headers); IRIG 106 Ch10 sync 0xEB25 recognised with a clear \"decoder on the roadmap\"\n- Asset auto-detect: run linked to the asset whose serial is the board-unique ID logged in the file (PX4 sys_uuid),\n  never overriding a user's choice; shown as \"auto\" with what matched\n- GET /runs/recent: cross-program import queue with asset and checks passed/failed; outcomes use the three\n  status colours with icon + text\n- Tests on real files: renamed ULog / tlog / NMEA / CSV, real Pixhawk 6X sys_uuid \u2192 asset, real truck overspeed\n  in the queue; Playwright: one mixed drop of five real files\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T01:17:38.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/7f95981bcbd69dbdfea33c2e695e0fb4cc6916a7"
+  },
+  {
+   "id": "4afa46a91d46f40f63f29ca50f85a854d4d5f286",
+   "title": "Shell per design rules: classification banner, top bar (program switcher, search), keyboard shortcuts",
+   "message": "Shell per design rules: classification banner, top bar (program switcher, search), keyboard shortcuts\n\n- Classification marking on every screen, set per installation (CLASSIFICATION env, default UNCLASSIFIED);\n  colour follows common practice, text always states the marking\n- Top bar: program switcher, search (/), shortcut help (?)\n- Shortcuts: / search \u00b7 ? help \u00b7 Z reset zoom \u00b7 \u2190/\u2192 pan a quarter window \u00b7 C compare (ignored while typing)\n- e2e locators made exact where the new search/switcher labels overlap\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T01:09:52.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/4afa46a91d46f40f63f29ca50f85a854d4d5f286"
+  },
+  {
+   "id": "7097ec56457e3fc0b0ae114d8f521a173e354138",
+   "title": "Roadmap v2: defense + maritime apps, design rules, import pipeline",
+   "message": "Roadmap v2: defense + maritime apps, design rules, import pipeline\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T01:00:48.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/7097ec56457e3fc0b0ae114d8f521a173e354138"
+  },
+  {
+   "id": "978c86cc72045262114e50326b7d8afa0f88cf66",
+   "title": "Maritime core: NMEA 0183 + AIS (stdlib), live vessel NMEA over UDP, live AIS ship traffic, marine panels",
+   "message": "Maritime core: NMEA 0183 + AIS (stdlib), live vessel NMEA over UDP, live AIS ship traffic, marine panels\n\n- nmea.py: checksum-verified NMEA 0183 (RMC/GGA/GLL/GNS/ZDA time+position, VTG, HDT/HDM/HDG, ROT, DBT/DPT depth,\n  MTW water temp, MWV wind, VHW, XDR transducers) + AIS decoder (types 1-5, 18, 19, 21 incl. name extension, 24;\n  multi-fragment); NMEA 4.0 tag-block times; never invents time (untimed counted and dropped; no date \u2192 no\n  absolute start claimed). Standard library only: air-gapped, no third-party decoder\n- .nmea/.txt + content sniffing for .log (NMEA vs candump); AIS static data (names, call signs) in run meta\n- Live: nmea_udp (UDP 10110-10119: multiplexer, OpenCPN, Signal K, AIS receivers; arrival time) and\n  ais_digitraffic (open Baltic AIS, CC BY 4.0, ship names) in the live agent\n- Map: AIS vessels as named ships; labels decluttered on busy lanes; grid only for local areas (fixed a crash\n  when feeds span continents); frames after all feeds load + Fit all\n- Marine panels (speed over ground, depth, heading, water temp, wind) and summary tiles; group \"Flight\" \u2192 \"Motion\"\n- Tests on real data: AIS decoder vs gpsd's reference decodes (noaadata/Maritec), gpsd's real sounder /\n  fishfinder / GPS compass / GNSS captures, real fishfinder stream over UDP, real Digitraffic snapshot\n- Verified live: 219 named ships in the Gulf of Finland + real NMEA over UDP 10110 on the running stack\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T01:00:18.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/978c86cc72045262114e50326b7d8afa0f88cf66"
+  },
+  {
+   "id": "18b5ec4d84014eead28fa30bf227dd1894b6ff9b",
+   "title": "Run page made for analysis: summary first, grouped plots, junk panels hidden, validated colours",
+   "message": "Run page made for analysis: summary first, grouped plots, junk panels hidden, validated colours\n\n- Summary tiles: duration, height gained, top speed, engine speed, battery sag, limit checks, vehicle\n  messages, procedure result (status = icon + label, never colour alone); each tile jumps to its data\n- \"What to look at\": failed checks, failed procedure steps, vehicle errors/warnings, repeats collapsed (\u00d7N)\n- Plots grouped (Flight \u00b7 Attitude & control \u00b7 Position \u00b7 Sensors \u00b7 Power & system), one section open by default;\n  live view shows Flight plots with an \"all plots\" toggle\n- Panels with a single sample or only flat signals are hidden (the lone-dot \"Manual control inputs\" panel)\n- One-line plain-language caption per panel with the ranges that matter\n- Series palette replaced with a dark-surface categorical palette validated for colour-blind separation\n  (worst adjacent CVD dE 10.1, all >= 3:1 contrast); previous orange/green failed the lightness band\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T00:22:05.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/18b5ec4d84014eead28fa30bf227dd1894b6ff9b"
+  },
+  {
+   "id": "a3681c7259df220716d805fe3066b1ca53cfc03f",
+   "title": "Procedures: step-by-step test execution stamped onto the run timeline (live + recorded)",
+   "message": "Procedures: step-by-step test execution stamped onto the run timeline (live + recorded)\n\n- Procedure checklists per program; executions on live feeds (server clock) or recorded runs (marked at the\n  plot cursor); step windows, pass/fail/skip, notes; STEP events (fanned out live) and bands on every plot\n- Rules: start/finish order, end >= start, result required, done needs every step, abort; RBAC + org scoping;\n  every action audited; migration 0007 (procedures, executions)\n- Fix: shell refetches programs it hasn't seen, so programs created after login are writable without reload\n- Channel charts broadcast the cursor and draw step bands; band labels clipped to their band\n- Tests on real data: yard braking trial annotated on the real Kenworth drive (the FAIL window holds the real\n  54.7 km/h overspeed), live execution on streamed J1939; Playwright procedures suite\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-30T00:09:02.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/a3681c7259df220716d805fe3066b1ca53cfc03f"
+  },
+  {
+   "id": "ed119e4a710f97b940c7720df508a47def14257a",
+   "title": "AI watch: explainable change + dropout detection on live feeds, analyst tool, live view",
+   "message": "AI watch: explainable change + dropout detection on live feeds, analyst tool, live view\n\n- watch.py: per-channel recent median vs baseline in robust \u03c3 (IQR), dropouts, bookkeeping counters ignored;\n  one ClickHouse aggregation over every channel (storage.window_stats); numpy reference uses the same order\n  statistic as quantileExact, so both paths agree sample-for-sample (asserted in smoke on the real truck)\n- Live agent scans every live feed every 10 s \u2192 WATCH events (throttled 60 s per channel) on the live view + run\n- Analyst tool detect_anomalies (live or recorded, at any time) + GET /runs/{id}/watch; \"Ask AI what changed\"\n- Tests on real data: Kenworth pulling out of the yard (9\u03c3), cruising (quiet), bus going silent (dropout),\n  PX4 counters ignored, analyst tool + agent loop; Playwright: watch appears during the real hexa climb\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-29T23:56:13.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/ed119e4a710f97b940c7720df508a47def14257a"
+  },
+  {
+   "id": "23ef0263eb5f2599e0ccfce7d664f90c29d0e510",
+   "title": "Live map: 3D tracks (vehicle GPS, ADS-B aircraft, pushed feeds) synced to plots, offline globe",
+   "message": "Live map: 3D tracks (vehicle GPS, ADS-B aircraft, pushed feeds) synced to plots, offline globe\n\n- /runs/{id}/tracks: one vehicle track per run (fused estimate > raw GPS, PX4 + MAVLink, degE7/mm scaling),\n  every ADS-B aircraft, any pushed <prefix>.lat/.lon feed; window_s for live polling; no-fix samples dropped\n- TrackMap (CesiumJS engine, lazy-loaded): run report, live view and one operations map with every live feed;\n  marker follows the plot cursor; monochrome offline NaturalEarthII globe + 10-cell range grid\n- Air-gapped: Cesium runtime served from /cesium (copied at build), no ion/CDN; uses @cesium/engine (no\n  Knockout eval) so CSP stays strict (only wasm-unsafe-eval + blob workers added); e2e asserts zero external requests\n- OpenSky parsing extracted (opensky_samples) and tested on a real captured ADS-B snapshot over Bengaluru\n- Tests: real Pixhawk 6X hexa flight track, ArduSub no-fix, real ADS-B aircraft tracks; Playwright map suite\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "author_name": "vamsz",
+   "committed_date": "2026-11-29T23:43:54.000+05:30",
+   "web_url": "http://redline-tools-gitlab:8929/root/redline-1796635121/-/commit/23ef0263eb5f2599e0ccfce7d664f90c29d0e510"
+  }
+ ]
+}

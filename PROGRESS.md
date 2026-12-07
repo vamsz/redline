@@ -2,6 +2,18 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-07 (4) — Sources: Jira + Confluence Data Center, GitLab tested live
+- **Jira** (DC 9.12) and **Confluence** (DC 8.5) connectors: issues (scope = project keys, JQL) and pages (scope =
+  space keys, storage XHTML → text). Live: `deploy/integrations/atlassian_source.py` files REDline's real findings
+  on real flight logs as Jira issues + Confluence test reports, connects both with PATs, search + the Analyst's
+  team context find them by run name. Servers: `K:/redline-tools/atlassian` (compose, timebomb licences, 3 h).
+- **GitLab** CE 17.5 live: `deploy/integrations/gitlab_source.py` pushes REDline's own history, an MR and issues
+  from findings; 115 items synced. Fix found live: GitLab PATs go in `PRIVATE-TOKEN` (Bearer rejects some PATs).
+- Fixtures `testdata/real/{jira,confluence,gitlab}_api.json` (pinned); tests `test_sources_atlassian.py`,
+  `test_sources_gitlab.py`. Full suite 312 passed before the GitLab fix; source tests 8/8 after.
+- **Blocked on you**: SharePoint, Teams, Slack need a real tenant (M365 developer tenant, Slack workspace) to
+  verify; they stay listed as "coming" until then. On-prem hosts named `*.local` are still refused by the URL guard.
+
 ## 2026-12-07 (3) — Agents that work on their own + answers with evidence charts
 - **Agents** (`api/app/agents.py`, migration 0022, Program → Agents tab): a lead saves an instruction and a trigger:
   every flagged run (worker queues it after checks + findings) or daily at an hour (arq cron, hourly). Each agent is

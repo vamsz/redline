@@ -13,6 +13,9 @@ Fetch / verify: `python testdata/fetch_real.py` (SHA-256 pinned in `SHA256SUMS`)
 | `j1939_demo.dbc` | SAE J1939 DBC: EEC1 engine speed, CCVS1 wheel speed (matched by PGN) | CSS-Electronics/api-examples, MIT |
 | `px4_review_search.json` | real PX4 Flight Review search response ("hexarotor") | review.px4.io |
 | `mattermost_api.json` | real Mattermost 10 API responses: REDline run alerts for 3 real flight logs, read back by the Mattermost source | own server, `deploy/integrations/mattermost_source.py` |
+| `jira_api.json` | real Jira Data Center 9.12 API responses: issues filed from REDline's findings on real flight logs, read back by the Jira source | own server, `deploy/integrations/atlassian_source.py` |
+| `confluence_api.json` | real Confluence Data Center 8.5 API responses: test report pages for real flight logs + REDline's roadmap, read back by the Confluence source | own server, `deploy/integrations/atlassian_source.py` |
+| `gitlab_api.json` | real GitLab CE 17.5 API responses: REDline's own git history, an MR, issues filed from REDline's findings on real flight logs | own server, `deploy/integrations/gitlab_source.py` |
 | `sample_imu.csv` | `sensor_combined` of `sample.ulg` as CSV (ulog2csv layout) | derived from `sample.ulg` |
 | `sample_sensor_combined_0.csv` | pyulog `ulog2csv` output of `sample.ulg`, untouched (`timestamp` = boot µs) | derived from `sample.ulg` |
 | `kenworth_t660_60s.blf` | first 60 s of the Kenworth capture in Vector BLF | derived from `kenworth_t660_drive.log` |
