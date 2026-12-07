@@ -302,16 +302,17 @@ def _history(db: Session, run: Run) -> tuple[list[tuple], list[str]]:
 def run_scan(db: Session, run: Run) -> dict:
     started = time.perf_counter()
     chans = list(db.scalars(select(Channel).where(Channel.run_id == run.id).order_by(Channel.sample_count)))
-    series, used, skipped = {}, 0, 0
+    pick, used, skipped = [], 0, 0
     for c in chans:
         if _SKIP.search(c.name) or c.sample_count < MIN_N:
             continue
         if used + c.sample_count > SCAN_BUDGET:
             skipped += 1
             continue
-        t, v = storage.fetch_channel(run.id, c.id)
-        series[c.name] = (t, v, c.unit)
-        used += len(v)
+        pick.append(c)
+        used += c.sample_count
+    data = storage.fetch_channels(run.id, [c.id for c in pick])
+    series = {c.name: (*data[str(c.id)], c.unit) for c in pick if str(c.id) in data}
     history, hist_ids = _history(db, run)
     res = scan(series, (run.meta or {}).get("events", []), history, run.t_start_ns)
     scope = Run.asset_id == run.asset_id if run.asset_id else and_(Run.program_id == run.program_id,
@@ -341,7 +342,9 @@ def run_health(run_id: uuid.UUID, rescan: bool = False, c: Ctx = Depends(ctx), d
     """Automatic findings for a run (computed after ingest; rescan=true recomputes against today's history)."""
     r: Run = _run(db, c, run_id)[0]
     h = (r.meta or {}).get("health")
-    if (h is None or rescan) and r.status == "ready":
+    # pending = the worker is scanning it now: don't start a second scan per page view (unless it died: 15 min)
+    stale = h is None or time.time() - h.get("pending", time.time()) > 900
+    if (stale or rescan) and r.status == "ready":
         h = run_scan(db, r)
         db.commit()
     h = h or {"findings": [], "total": 0}

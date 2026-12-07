@@ -110,15 +110,37 @@ def _smooth(x: np.ndarray, L: int = 31) -> float:
     return 1 - float(np.var(inner - ma)) / var
 
 
+def quartiles(X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(np.nanpercentile 25, np.nanmedian, np.nanpercentile 75) along axis 0, bit for bit, from one sort. numpy falls
+    back to a per-column Python loop whenever a column holds NaN: 170 s of a 250 s scan with 10 baseline runs."""
+    S = np.sort(X, 0)  # NaN sorts last
+    n = (~np.isnan(X)).sum(0)
+    last = np.maximum(n - 1, 0)
+
+    def at(i):
+        return np.take_along_axis(S, i[None], 0)[0]
+
+    def q(p):  # numpy 'linear': lerp in the data's own dtype, numpy's own _lerp form
+        pos = p * last
+        lo = np.floor(pos).astype(int)
+        a, b = at(lo), at(np.minimum(lo + 1, last))
+        t, d = (pos - lo).astype(X.dtype), b - a
+        return np.where(n > 0, np.where(t >= 0.5, b - d * (1 - t), a + d * t), np.nan)
+
+    med = np.where(n > 0, np.mean([at(last // 2), at(n // 2)], 0, dtype=X.dtype), np.nan)  # mean of middle two
+    return q(0.25), med, q(0.75)
+
+
 def fit(runs: list[tuple[list[str], np.ndarray]]) -> dict:
     cols = sorted(set.intersection(*[set(r[0]) for r in runs]))
     Xs = [_align(cols, r) for r in runs]
     with np.errstate(all="ignore"):
         X = np.vstack(Xs)
-        med = np.nanmedian(X, 0)
-        iqr = np.nanpercentile(X, 75, 0) - np.nanpercentile(X, 25, 0)
-        within = np.nanmedian([np.nanpercentile(x, 75, 0) - np.nanpercentile(x, 25, 0) for x in Xs], 0)
-        between = np.nanstd([np.nanmedian(x, 0) for x in Xs], 0)
+        q1, med, q3 = quartiles(X)
+        iqr = q3 - q1
+        per_run = [quartiles(x) for x in Xs]
+        within = quartiles(np.array([r[2] - r[0] for r in per_run]))[1]
+        between = np.nanstd([r[1] for r in per_run], 0)
     slow = np.array([c.endswith("|m") and np.median([_smooth(x[:, j]) for x in Xs]) > 0.8 for j, c in enumerate(cols)],
                     dtype=bool)
     keep = np.nan_to_num(iqr) > 1e-9

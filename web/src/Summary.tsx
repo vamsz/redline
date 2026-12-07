@@ -10,7 +10,7 @@ type Ev = { t: number; level: string; text: string };
 type Check = { test_point: string; test_point_title: string; limit: { channel: string }; passed: boolean | null; detail: string; t0: number | null; t1: number | null };
 type Finding = { severity: "critical" | "warning" | "info"; kind: string; channel: string | null; t: number | null; text: string;
   fid?: string; verdict?: VerdictInfo | null; known?: VerdictInfo | null };
-type Health = { findings?: Finding[]; total?: number; baseline_runs?: string[];
+type Health = { findings?: Finding[]; total?: number; baseline_runs?: string[]; pending?: number;
   learned?: { history: number; needs?: number; flagged?: boolean; accepted_by?: string } };
 type Tile = { label: string; value: string; sub?: string; status?: "good" | "critical" | "warning"; onClick?: () => void; domain?: boolean };
 
@@ -25,7 +25,8 @@ export function RunSummary({ run, chans, onRange, onFocus }: {
 }) {
   const checks = useQuery({ queryKey: ["checks", run.id], queryFn: () => api<Check[]>(`/runs/${run.id}/checks`) });
   const execs = useExecutions(run.id);
-  const health = useQuery({ queryKey: ["health", run.id], queryFn: () => api<Health>(`/runs/${run.id}/health`) });
+  const health = useQuery({ queryKey: ["health", run.id], queryFn: () => api<Health>(`/runs/${run.id}/health`),
+    refetchInterval: (q) => (q.state.data?.pending ? 3000 : false) });
   const qc = useQueryClient();
   const lr = health.data?.learned;
   const markNormal = () => api(`/runs/${run.id}/health/normal`, { method: "POST" }).then(() => qc.invalidateQueries({ queryKey: ["health", run.id] }));
@@ -63,7 +64,8 @@ export function RunSummary({ run, chans, onRange, onFocus }: {
     status: severe.length ? "critical" : warns.length ? "warning" : "good" });
   const found = health.data?.findings ?? [];
   const crit = found.filter((f) => f.severity === "critical"), warn = found.filter((f) => f.severity === "warning");
-  if (health.data) tiles.push({ label: "Automatic findings", value: crit.length ? `${crit.length} critical` : warn.length ? `${warn.length} to review` : "none",
+  if (health.data?.pending) tiles.push({ label: "Automatic findings", value: "scanning…", sub: "comparing with earlier runs" });
+  else if (health.data) tiles.push({ label: "Automatic findings", value: crit.length ? `${crit.length} critical` : warn.length ? `${warn.length} to review` : "none",
     status: crit.length ? "critical" : warn.length ? "warning" : "good",
     sub: lr?.needs ? `learning this asset's normal: ${lr.history} of ${lr.needs} runs` : `vs ${lr?.history ?? 0} earlier runs` });
   const ex = execs.data?.[execs.data.length - 1];

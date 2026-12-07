@@ -51,6 +51,9 @@ class FakeStores:
     def fetch_channel(self, run_id, channel_id):
         return self.samples[(run_id, channel_id)]
 
+    def fetch_channels(self, run_id, ids):
+        return {str(c): self.samples[(run_id, c)] for c in ids if (run_id, c) in self.samples}
+
     def window_stats(self, run_id, t_end, base_s, recent_s):
         from app.watch import window_stats_np
         return window_stats_np({str(c): tv for (r, c), tv in self.samples.items() if r == run_id}, t_end, base_s,
@@ -89,8 +92,8 @@ class FakeStores:
 def stores(monkeypatch):
     f = FakeStores()
     for name in ("put_raw", "get_raw", "delete_run_samples", "purge_runs", "insert_samples", "downsample",
-                 "fetch_channel", "delete_channel_samples", "insert_many", "window_stats", "values_at", "put_derived",
-                 "get_derived"):
+                 "fetch_channel", "fetch_channels", "delete_channel_samples", "insert_many", "window_stats",
+                 "values_at", "put_derived", "get_derived"):
         monkeypatch.setattr(storage, name, getattr(f, name))
     f.refreshes = []
     monkeypatch.setattr(worker, "enqueue",

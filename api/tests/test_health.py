@@ -1,4 +1,6 @@
 """Automatic run findings on real recordings: true problems found, no false alarms on healthy / parked data."""
+import warnings
+
 import numpy as np
 import pytest
 from test_runs import REAL, _setup, stores  # noqa: F401
@@ -220,3 +222,17 @@ def test_verdict_via_api_records_and_reviews(client, as_user, org, stores):  # n
     assert client.post(url, headers=lead, json={"fid": "nope000000", "verdict": "normal"}).status_code == 404
     assert client.post(url, headers=lead, json={"fid": f["fid"], "verdict": "maybe"}).status_code == 422
     assert client.post(url, json={"fid": f["fid"], "verdict": "normal"}).status_code == 401
+
+
+def test_fast_quantiles_match_numpy_on_real_features():
+    """learned.nanq replaces numpy's slow NaN path; on real feature matrices (with their real NaN gaps) it must give
+    the very same numbers, so the engine's findings cannot change."""
+    runs = [learned.features(s, min(int(t[0]) for t, _, _ in s.values() if len(t)))[1]
+            for s in (_series("uavfd_fault_m4_10.mat", "mat"), _series("sample.ulg", "ulog"))]
+    for X in runs + [np.vstack([runs[0][:50], np.full((3, runs[0].shape[1]), np.nan)])]:
+        assert np.isnan(X).any()
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # numpy warns on all-NaN columns; quartiles() returns NaN there silently
+            ref = np.nanpercentile(X, 25, 0), np.nanmedian(X, 0), np.nanpercentile(X, 75, 0)
+        for got, want in zip(learned.quartiles(X), ref, strict=True):
+            np.testing.assert_array_equal(got, want)

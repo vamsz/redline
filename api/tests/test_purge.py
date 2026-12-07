@@ -59,3 +59,33 @@ def test_delete_program_only_that_program(client, as_user, org, stores, ulog):  
     assert any(str(k[0]) == kept_run for k in stores.samples)  # the other program's samples and file untouched
     assert raw[0] in stores.objects  # the shared raw file stays: the kept run still uses it
     assert client.get(f"/runs/{kept_run}", headers=lead).status_code == 200
+
+
+def test_deleted_program_does_not_leak_templates_or_certificates_org_wide(client, as_user, org, stores):  # noqa: F811
+    """csv templates / calibration certs with program_id NULL are org-wide: deleting a program must delete its own,
+    not clear the link (which published them to every program)."""
+    from pathlib import Path
+
+    real = Path(__file__).resolve().parents[2] / "testdata" / "real" / "hanaro_knsb_250220_thrust_raw.csv"
+    lead, pid = _setup(client, as_user, org)
+    admin = as_user(org, "admin", "org_admin")
+    keep = client.post("/programs", json={"name": "Keep me"}, headers=lead).json()["id"]
+    up = {"file": (real.name, real.read_bytes())}
+    g = client.post(f"/programs/{pid}/csv/preview", headers=lead, files=up).json()
+    assert g["template"] is None and not g["auto_ok"]
+    t = client.post(f"/programs/{pid}/csv-templates", headers=lead, json={
+        "name": "HANARO load cell", "signature": g["signature"], "mapping": g["mapping"]})
+    assert t.status_code == 201, t.text
+    cert = {"sensor_name": "Load cell", "channel_pattern": "Thrust", "cert_number": "LC-1",
+            "calibrated_at": "2026-01-01T00:00:00Z", "expires_at": "2027-01-01T00:00:00Z"}
+    assert client.post(f"/programs/{pid}/calibrations", headers=lead, json=cert).status_code == 201
+    wide = client.post(f"/programs/{keep}/calibrations", headers=admin, json={**cert, "cert_number": "ORG-1",
+                                                                             "org_wide": True})
+    assert wide.status_code == 201, wide.text
+
+    assert client.delete(f"/programs/{pid}?confirm=UAS", headers=admin).status_code == 200
+    g = client.post(f"/programs/{keep}/csv/preview", headers=lead, files=up).json()
+    assert g["template"] is None  # the deleted program's lab template did not become everyone's
+    assert client.get(f"/programs/{keep}/csv-templates", headers=lead).json() == []
+    certs = client.get(f"/programs/{keep}/calibrations", headers=lead).json()
+    assert [x["cert_number"] for x in certs] == ["ORG-1"]  # the real org-wide cert stays, the program's one is gone

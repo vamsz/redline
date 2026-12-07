@@ -188,6 +188,8 @@ def investigate(db: Session, c, run: Run) -> dict:
 
     h = (run.meta or {}).get("health") or health.run_scan(db, run)
     fs = [f for f in h.get("findings", []) if f.get("severity") != "info"]
+    pending = {} if "pending" not in h else {
+        "scan_pending": "automatic findings are still being computed; say so, do not report 'no findings'"}
     # the learned evidence leads: channels that broke their relationships (and which broke first); generic signal
     # quality notes (stuck / clipping / spikes) follow as context
     lead = [f for f in fs if f.get("kind") in ("learned", "transient")]
@@ -200,7 +202,7 @@ def investigate(db: Session, c, run: Run) -> dict:
                            "its asset or the broken channels (chat, issues, commits): cite it with its url.",
             "findings": top, "what_changed": what_changed(db, run),
             "similar_cases": similar_cases(db, c, run)["cases"][:5], "trends": trends(db, run)["trends"][:8],
-            "team_context": team_context(db, run)}
+            "team_context": team_context(db, run), **pending}
 
 
 def daily_brief(db: Session, c, hours: float = 24) -> dict:

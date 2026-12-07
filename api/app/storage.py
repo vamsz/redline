@@ -210,6 +210,22 @@ def fetch_window(run_id: uuid.UUID, t0_ns: int, t1_ns: int) -> dict[str, tuple[n
         "SELECT channel_id, toUnixTimestamp64Nano(t), v FROM samples WHERE run_id = {r:UUID} "
         "AND t >= fromUnixTimestamp64Nano({a:Int64}) AND t < fromUnixTimestamp64Nano({b:Int64}) "
         "ORDER BY channel_id, t FORMAT RowBinary", parameters={"r": run_id, "a": t0_ns, "b": t1_ns})
+    return _by_channel(raw)
+
+
+def fetch_channels(run_id: uuid.UUID, channel_ids: list[uuid.UUID]) -> dict[str, tuple[np.ndarray, np.ndarray]]:
+    """Every sample of several channels in one query (a run's health scan reads hundreds: one round trip each
+    cost more than the analysis). Keyed by str(channel_id)."""
+    if not channel_ids:
+        return {}
+    raw = ch().raw_query(
+        "SELECT channel_id, toUnixTimestamp64Nano(t), v FROM samples WHERE run_id = {r:UUID} "
+        "AND channel_id IN {c:Array(UUID)} ORDER BY channel_id, t FORMAT RowBinary",
+        parameters={"r": run_id, "c": list(channel_ids)})
+    return _by_channel(raw)
+
+
+def _by_channel(raw: bytes) -> dict[str, tuple[np.ndarray, np.ndarray]]:
     rec = np.frombuffer(raw, dtype=[("c", "V16"), ("t", "<i8"), ("v", "<f8")])
     out = {}
     if len(rec):

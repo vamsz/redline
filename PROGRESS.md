@@ -2,6 +2,18 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-07 (6) — Hardening: scan 8x faster, no refresh pile-up, program-delete leak
+- Health scan 267 s → 34 s on a 10-run-baseline flight: one ClickHouse query for all channels (`storage.fetch_channels`),
+  one-sort quartiles in `learned.fit` (bit-identical to NumPy; test on real UAV-FD + ULog features).
+  UAV-FD and ROAD (42 recordings) findings identical to before.
+- Refreshes coalesce per run (Redis lock + generation counter): a burst of uploads = serial refreshes, last one always covered.
+- Fresh runs show "Automatic findings: scanning…" (polls every 3 s); page views no longer start duplicate scans;
+  a scan pending > 15 min (dead worker) is redone by the API. Ask AI says "still being computed".
+- Migration 0023: CSV templates + calibration certs cascade with their program (deleted programs left
+  "org-wide" templates that skipped the Mapping Wizard). Orphan templates removed.
+  Note: orphan certs from before can't be told apart from real org-wide ones — check Settings > Calibration.
+- Tests: 320 pass (new: refresh coalescing, pending scan, quantiles, program-delete leak). e2e edge/video/wizard green.
+
 ## 2026-12-07 (5) — Hardening: on-prem names, sources stay current
 - URL guard: `*.local` names allowed (range LAN servers like `jira.range.local`); the resolved address still decides
   (loopback / metadata / REDline's own services refused). Test with a resolver: LAN ok, 169.254 / 127 refused.

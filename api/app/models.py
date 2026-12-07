@@ -460,7 +460,9 @@ class CsvTemplate(Base):
     __tablename__ = "csv_templates"
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orgs.id"), index=True)
-    program_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("programs.id"), index=True, nullable=True)
+    # NULL = org-wide; a program's own templates go with the program (never become org-wide)
+    program_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("programs.id", ondelete="CASCADE"), index=True,
+                                                          nullable=True)
     name: Mapped[str] = mapped_column(String(200))
     signature: Mapped[str] = mapped_column(String(64), index=True)
     mapping: Mapped[dict] = mapped_column(JSON)
@@ -679,8 +681,8 @@ class CalibrationCert(Base):
     __tablename__ = "calibration_certs"
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orgs.id"), index=True)
-    program_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("programs.id", ondelete="SET NULL"), index=True, nullable=True
+    program_id: Mapped[uuid.UUID | None] = mapped_column(  # NULL = org-wide; a program's own certs go with it
+        ForeignKey("programs.id", ondelete="CASCADE"), index=True, nullable=True
     )
     asset_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("assets.id", ondelete="SET NULL"), index=True, nullable=True

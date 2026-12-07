@@ -161,6 +161,8 @@ def ingest(run_id: uuid.UUID) -> None:
             if not seen:
                 raise ValueError("no numeric channels found in file")
             run.t_start_ns, run.t_end_ns, run.sample_count, run.status = t0, t1, total, "ready"
+            # findings follow in refresh(); until then readers see "scanning", not an empty result or their own scan
+            run.meta = {**run.meta, "health": {"pending": time.time(), "findings": [], "total": 0}}
             db.add(AuditLog(org_id=run.org_id, actor_sub="system:worker", action="run.ingested", target_type="run",
                             target_id=str(run.id), detail={"channels": len(seen), "samples": total,
                                                            "seconds": round(time.perf_counter() - started, 2)}))
@@ -283,8 +285,31 @@ async def shutdown(ctx):
     ctx["procs"].shutdown(cancel_futures=True)
 
 
+async def coalesced(redis, key: str, work) -> int:
+    """Run `work` for one key at a time; a request made while it runs (generation bumped by enqueue) makes the
+    holder go round again instead of starting a parallel copy. Returns how many times `work` ran (0 = a holder had
+    it). A request always bumps the generation before its job starts, so none is lost: either the holder still sees
+    the bump after releasing, or the lock is already free when that request's own job arrives."""
+    runs = 0
+    # ponytail: 15 min lock expiry frees a run whose worker died mid-refresh; raise it if a refresh ever runs longer
+    while await redis.set(f"lock:{key}", "1", nx=True, ex=900):
+        try:
+            while True:
+                gen = await redis.get(f"gen:{key}")
+                await work()
+                runs += 1
+                if await redis.get(f"gen:{key}") == gen:
+                    break
+        finally:
+            await redis.delete(f"lock:{key}")
+        if await redis.get(f"gen:{key}") == gen:
+            break
+    return runs
+
+
 async def refresh_run(ctx, run_id: str):
-    await asyncio.to_thread(refresh, uuid.UUID(run_id))
+    # limit / formula edits arrive in bursts: one refresh per run at a time, never parallel copies of the same run
+    await coalesced(ctx["redis"], f"refresh:{run_id}", lambda: asyncio.to_thread(refresh, uuid.UUID(run_id)))
 
 
 async def deliver_webhook(ctx, delivery_id: str):
@@ -328,6 +353,8 @@ def enqueue(run_id: uuid.UUID, job: str = "parse_run"):
     async def go():
         pool = await create_pool(REDIS)
         try:
+            if job == "refresh_run":
+                await pool.incr(f"gen:refresh:{run_id}")
             await pool.enqueue_job(job, str(run_id))
         finally:
             await pool.aclose()
