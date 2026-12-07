@@ -2,6 +2,13 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-07 (5) — Hardening: on-prem names, sources stay current
+- URL guard: `*.local` names allowed (range LAN servers like `jira.range.local`); the resolved address still decides
+  (loopback / metadata / REDline's own services refused). Test with a resolver: LAN ok, 169.254 / 127 refused.
+- Sources re-sync hourly (worker cron `sources_hourly`, minute 35): the AI's team context no longer goes stale
+  after the first sync. Test: due after 61 min, not twice while queued.
+- Verified: `deploy/smoke.py` OK on the rebuilt stack, worker registers both crons. Full suite 315 passed.
+
 ## 2026-12-07 (4) — Sources: Jira + Confluence Data Center, GitLab tested live
 - **Jira** (DC 9.12) and **Confluence** (DC 8.5) connectors: issues (scope = project keys, JQL) and pages (scope =
   space keys, storage XHTML → text). Live: `deploy/integrations/atlassian_source.py` files REDline's real findings

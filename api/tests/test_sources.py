@@ -116,6 +116,25 @@ def test_refuses_bad_kinds_and_tokens(client, as_user, org, real_mattermost, mon
     assert client.get(f"/programs/{pid}/sources", headers=lead).json() == []  # nothing stored
 
 
+def test_sources_resync_hourly(client, as_user, org, real_mattermost, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    lead, pid = _setup(client, as_user, org)
+    jobs = []
+    monkeypatch.setattr(worker, "enqueue", lambda i, job="parse_run": jobs.append((i, job)))
+    sid = client.post(f"/programs/{pid}/sources", headers=lead, json={
+        "kind": "mattermost", "name": "Range chat", "base_url": BASE, "token": "real-pat-xyz", "scope": "flight-test"}
+    ).json()["id"]
+    sources.sync(jobs[-1][0])
+    now = datetime.now(UTC)
+    assert uuid.UUID(sid) not in sources.resync_due(now)  # just synced
+    assert uuid.UUID(sid) in sources.resync_due(now + timedelta(minutes=61))
+    assert jobs[-1] == (uuid.UUID(sid), "sync_source")
+    assert uuid.UUID(sid) not in sources.resync_due(now + timedelta(hours=3))  # already queued, not twice
+    sources.sync(jobs[-1][0])
+    assert client.get(f"/programs/{pid}/sources", headers=lead).json()[0]["status"] == "ok"
+
+
 def test_no_key_no_tokens(client, as_user, org, real_mattermost, monkeypatch):
     monkeypatch.delenv("CONNECTOR_KEY")
     lead, pid = _setup(client, as_user, org)

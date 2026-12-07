@@ -141,7 +141,7 @@ def validate_external_url(url: str) -> str:
         raise ValueError("URL credentials are not allowed")
     host = u.hostname.strip(".").lower()
     if (host in _BLOCKED_HOSTS or host in STACK_HOSTS
-            or host.endswith((".localhost", ".local", ".internal"))):
+            or host.endswith((".localhost", ".internal"))):  # .local = on-prem LAN names: checked by address below
         raise ValueError(f"{u.hostname} is a blocked host")
     if obf := _parse_obfuscated_ipv4(host):
         if _is_blocked_ip(obf):

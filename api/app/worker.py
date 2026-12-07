@@ -306,6 +306,12 @@ async def sync_source(ctx, source_id: str):
     await asyncio.to_thread(sync, uuid.UUID(source_id))
 
 
+async def sources_hourly(ctx):
+    from .sources import resync_due
+
+    await asyncio.to_thread(resync_due)
+
+
 async def run_agent(ctx, agent_run_id: str):
     from .agents import run_agent as go
 
@@ -332,7 +338,8 @@ def enqueue(run_id: uuid.UUID, job: str = "parse_run"):
 
 class WorkerSettings:
     functions = [parse_run, refresh_run, deliver_webhook, run_import, sync_source, run_agent]
-    cron_jobs = [cron(agents_hourly, minute=5)]  # daily agents: each at its own hour
+    cron_jobs = [cron(agents_hourly, minute=5),  # daily agents: each at its own hour
+                 cron(sources_hourly, minute=35)]  # keep connected sources (team context) current
     on_startup, on_shutdown = startup, shutdown
     max_tries = 7
     redis_settings = REDIS

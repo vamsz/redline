@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi import APIRouter, Depends, HTTPException
@@ -300,6 +300,22 @@ def delete_source(source_id: uuid.UUID, c: Ctx = Depends(ctx), db: Session = Dep
     db.delete(s)
     c.audit(db, "source.delete", "source", source_id, kind=s.kind, name=s.name)
     db.commit()
+
+
+def resync_due(now: datetime | None = None) -> list[uuid.UUID]:
+    """Hourly: re-index every source last synced over an hour ago, so the AI's team context stays current."""
+    now = now or datetime.now(UTC)
+    with SessionLocal() as db:
+        due = list(db.scalars(select(Source).where(Source.status.in_(("ok", "failed")),
+                                                   (Source.last_sync_at.is_(None))
+                                                   | (Source.last_sync_at < now - timedelta(hours=1)))))
+        for s in due:
+            s.status = "queued"
+        db.commit()
+        ids = [s.id for s in due]
+    for i in ids:
+        worker.enqueue(i, "sync_source")
+    return ids
 
 
 def sync(source_id: uuid.UUID) -> None:
