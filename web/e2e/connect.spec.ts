@@ -34,6 +34,13 @@ test("connect: app card goes waiting → connected → no data → disconnected"
   await page.getByRole("link", { name: "Connect a source" }).click();
   await expect(page.locator(".page-head h2")).toHaveText("Connect");
   await page.getByLabel("Record into program").selectOption(prog.id);
+  // each app carries its real product logo (vendored, so it loads offline) and team sources sit on the same page
+  const logos = page.locator(".cx-logos img");
+  expect(await logos.count()).toBeGreaterThanOrEqual(8);
+  for (const img of await logos.all()) expect(await img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  const team = page.locator(".cx-group", { hasText: "Team sources" });
+  for (const n of ["Slack", "Microsoft Teams", "Jira", "GitLab"]) await expect(team.locator(".src-tile", { hasText: n })).toBeVisible();
+  await shot(page, "connect-logos");
   const card = page.locator('.cx-app[data-app="qgc"]');
   await card.getByRole("button", { name: "Connect" }).click();
   const drawer = page.getByRole("dialog", { name: "Connect QGroundControl" });

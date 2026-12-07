@@ -4,7 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "./auth";
 import { go, inSector, Sector, toast, useSector } from "./lib";
 import { Feed, PushHelp } from "./Live";
+import { Sources } from "./Sources";
 import { PanelFrame } from "./Workbook";
+
+// vendored product logos (src/logos/README.md): shown next to the name of the app they stand for
+const LOGO = import.meta.glob<string>("./logos/*.{svg,png}", { eager: true, import: "default" });
+const logo = (k: string) => LOGO[`./logos/${k}.svg`] ?? LOGO[`./logos/${k}.png`];
 
 type Sys = { sysid: number; autopilot?: string | null; vehicle?: string; messages: number };
 type Source = { port: number; protocol: "mavlink" | "nmea"; what: string; senders: string[]; packets: number; rate_hz: number;
@@ -15,37 +20,37 @@ type Disc = { agent_online: boolean; mavlink_ports: number[]; nmea_ports: number
 type Program = { id: string; name: string; my_role: string | null };
 
 type How = "listen-mavlink" | "listen-nmea" | "pull-adsb" | "pull-ais" | "push" | "link";
-type App = { id: string; name: string; group: string; blurb: string; how: How; only?: Sector[]; steps?: (host: string, port: number) => string[]; link?: string };
+type App = { id: string; name: string; logo?: string[]; group: string; blurb: string; how: How; only?: Sector[]; steps?: (host: string, port: number) => string[]; link?: string };
 
 /** What a tester / pilot already runs, and the one-time setting that makes it stream into REDline. */
 const APPS: App[] = [
-  { id: "qgc", group: "Flight", name: "QGroundControl", blurb: "PX4 / ArduPilot ground station", how: "listen-mavlink", only: ["defense", "maritime"],
+  { id: "qgc", logo: ["qgroundcontrol"], group: "Flight", name: "QGroundControl", blurb: "PX4 / ArduPilot ground station", how: "listen-mavlink", only: ["defense", "maritime"],
     steps: (h, p) => ["Open QGroundControl → Application Settings → MAVLink.", "Tick “Enable MAVLink forwarding”.",
       `Host name: ${h}:${p}`, "Keep flying as usual: REDline picks it up the moment telemetry flows."] },
-  { id: "mp", group: "Flight", name: "Mission Planner", blurb: "ArduPilot ground station (Windows)", how: "listen-mavlink", only: ["defense", "maritime"],
+  { id: "mp", logo: ["missionplanner"], group: "Flight", name: "Mission Planner", blurb: "ArduPilot ground station (Windows)", how: "listen-mavlink", only: ["defense", "maritime"],
     steps: (h, p) => ["In Mission Planner press Ctrl+F → “MAVLink Mirror”.", `Outbound UDP · host ${h} · port ${p}`,
       "Leave “Write access” unticked (REDline only listens).", "Click Connect in that dialog."] },
-  { id: "mavproxy", group: "Flight", name: "MAVProxy / mavlink-router", blurb: "telemetry radio or companion computer", how: "listen-mavlink", only: ["defense", "maritime"],
+  { id: "mavproxy", logo: ["mavproxy"], group: "Flight", name: "MAVProxy / mavlink-router", blurb: "telemetry radio or companion computer", how: "listen-mavlink", only: ["defense", "maritime"],
     steps: (h, p) => ["MAVProxy:", `mavproxy.py --master=/dev/ttyUSB0 --out=udp:${h}:${p}`, "or mavlink-router (/etc/mavlink-router/main.conf):",
       `[UdpEndpoint redline]\nMode = Normal\nAddress = ${h}\nPort = ${p}`] },
-  { id: "px4", group: "Flight", name: "PX4 autopilot / SITL", blurb: "straight from the flight controller or simulator", how: "listen-mavlink", only: ["defense"],
+  { id: "px4", logo: ["px4"], group: "Flight", name: "PX4 autopilot / SITL", blurb: "straight from the flight controller or simulator", how: "listen-mavlink", only: ["defense"],
     steps: (h, p) => ["In the PX4 shell (pxh> or MAVLink console):", `mavlink start -u 14590 -o ${p} -t ${h} -m onboard -r 400000`,
       "Make it permanent in etc/extras.txt on the SD card."] },
-  { id: "ardu", group: "Flight", name: "ArduPilot / ArduSub SITL", blurb: "simulator or companion with MAVProxy", how: "listen-mavlink", only: ["defense", "maritime"],
+  { id: "ardu", logo: ["ardupilot"], group: "Flight", name: "ArduPilot / ArduSub SITL", blurb: "simulator or companion with MAVProxy", how: "listen-mavlink", only: ["defense", "maritime"],
     steps: (h, p) => [`sim_vehicle.py -v ArduCopter --out=udp:${h}:${p}`, "On a vehicle: SERIALx_PROTOCOL = 2 into a telemetry bridge, then MAVProxy as above."] },
-  { id: "opencpn", group: "Maritime", name: "OpenCPN", blurb: "chart plotter on the bridge laptop", how: "listen-nmea", only: ["maritime"],
+  { id: "opencpn", logo: ["opencpn"], group: "Maritime", name: "OpenCPN", blurb: "chart plotter on the bridge laptop", how: "listen-nmea", only: ["maritime"],
     steps: (h, p) => ["OpenCPN → Options → Connections → Add Connection.", "Type: Network · Protocol: UDP",
       `Address: ${h} · DataPort: ${p}`, "Tick “Output on this port” (and receive input as usual)."] },
-  { id: "signalk", group: "Maritime", name: "Signal K server", blurb: "boat data hub", how: "listen-nmea", only: ["maritime"],
+  { id: "signalk", logo: ["signalk"], group: "Maritime", name: "Signal K server", blurb: "boat data hub", how: "listen-nmea", only: ["maritime"],
     steps: (h, p) => ["Server → Plugin Config → “Signal K to NMEA 0183” (enable the sentences you want).",
       `Server → Data Connections → add NMEA 0183 output over UDP to ${h}:${p}.`] },
   { id: "ais", group: "Maritime", name: "AIS receiver", blurb: "dAISy, rtl-ais, transponder with network output", how: "listen-nmea", only: ["maritime"],
     steps: (h, p) => [`rtl-ais: rtl_ais -h ${h} -P ${p}`, `Network AIS / multiplexer: set UDP output to ${h}:${p}.`] },
-  { id: "adsb", group: "Air picture", name: "ADS-B traffic (OpenSky)", blurb: "live aircraft over the range — no setup", how: "pull-adsb", only: ["defense", "space"] },
-  { id: "aisnet", group: "Air picture", name: "AIS traffic (Digitraffic)", blurb: "live ships in Finnish / Baltic waters — no setup", how: "pull-ais", only: ["maritime"] },
-  { id: "push", group: "Lab & scripts", name: "Python · LabVIEW · MATLAB · Telegraf", blurb: "anything that can POST a line of data", how: "push" },
+  { id: "adsb", logo: ["opensky"], group: "Air picture", name: "ADS-B traffic (OpenSky)", blurb: "live aircraft over the range — no setup", how: "pull-adsb", only: ["defense", "space"] },
+  { id: "aisnet", logo: ["fintraffic"], group: "Air picture", name: "AIS traffic (Digitraffic)", blurb: "live ships in Finnish / Baltic waters — no setup", how: "pull-ais", only: ["maritime"] },
+  { id: "push", logo: ["python", "labview", "matlab", "telegraf"], group: "Lab & scripts", name: "Python · LabVIEW · MATLAB · Telegraf", blurb: "anything that can POST a line of data", how: "push" },
   { id: "edge", group: "Files & range", name: "Edge agent", blurb: "range box: folder sync + MAVLink capture, offline-first", how: "link", link: "devices" },
-  { id: "pfr", group: "Files & range", name: "PX4 Flight Review / URL", blurb: "pull logs from a review server or link", how: "link", link: "connections" },
+  { id: "pfr", logo: ["flightreview"], group: "Files & range", name: "PX4 Flight Review / URL", blurb: "pull logs from a review server or link", how: "link", link: "connections" },
   { id: "import", group: "Files & range", name: "Drop files", blurb: "ULog, tlog, CAN, NMEA, Ch10, video, CSV…", how: "link", link: "import" },
 ];
 
@@ -125,7 +130,9 @@ export function Connect() {
               const f = feedOf(a);
               return (
                 <div key={a.id} className={`cx-app${f?.connected ? " on" : ""}`} data-app={a.id}>
-                  <div><b>{a.name}</b><div className="small muted">{a.blurb}</div>
+                  {a.logo?.length === 1 && <span className="cx-logos"><img src={logo(a.logo[0])} alt="" /></span>}
+                  <div className="cx-text"><b>{a.name}</b><div className="small muted">{a.blurb}</div>
+                    {a.logo && a.logo.length > 1 && <span className="cx-logos many">{a.logo.map((k) => <img key={k} src={logo(k)} alt="" />)}</span>}
                     {f && <div className="small cx-state"><FeedState f={f} /></div>}</div>
                   {f ? <div className="cx-btns">
                       <button className="btn small" onClick={() => setOpen(a)}>{f.connected ? "Details" : "Setup"}</button>
@@ -137,6 +144,11 @@ export function Connect() {
           </div>
         </section>
       ))}
+
+      {program && <section className="cx-group">
+        <h3 className="cx-group-title">Team sources</h3>
+        <Sources programId={program} canAdmin={!!me.data?.roles.includes("org_admin") || programs.data?.find((p) => p.id === program)?.my_role === "program_lead"} />
+      </section>}
 
       {open && <ConnectDrawer app={open} disc={d} feed={feedOf(open)} host={host} program={program} onClose={() => setOpen(null)} start={start.mutateAsync} />}
     </>

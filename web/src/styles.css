@@ -811,9 +811,14 @@ main > .wb-panel { margin-bottom: 12px; }
 .cx-group { margin: 14px 0 4px; }
 .cx-group-title { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); margin: 0 0 8px; }
 .cx-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
-.cx-app { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.cx-app { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .cx-app > span { grid-column: 1; }
-.cx-app > .btn { grid-column: 2; grid-row: 1; }
+.cx-app > .btn, .cx-app > .cx-btns { grid-column: 3; grid-row: 1; }
+.cx-logos { display: flex; gap: 4px; }
+.cx-logos img { height: 36px; min-width: 36px; max-width: 64px; object-fit: contain; padding: 4px; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
+.cx-logos.many { margin-top: 6px; }
+.cx-logos.many img { height: 26px; min-width: 26px; padding: 3px; }
+.cx-text { grid-column: 2; grid-row: 1; }
 .cx-drawer { width: min(720px, 94vw); }
 .cx-body { padding: 14px 16px; display: grid; gap: 12px; overflow: auto; }
 .cx-steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }

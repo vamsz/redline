@@ -2,6 +2,13 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-07 (7) — Connect: real product logos + team sources
+- Every app on Connect shows its official logo (QGroundControl, Mission Planner, MAVProxy, PX4, ArduPilot, OpenCPN,
+  Signal K, OpenSky, Fintraffic, Python/LabVIEW/MATLAB/Telegraf, Flight Review), vendored in web/src/logos (sources listed in its README).
+- Team sources (Mattermost, GitLab, Jira, Confluence, SharePoint, Teams, Slack) now also on Connect, not only Program > Connections.
+- e2e connect: every logo loads offline + team sources visible; passes. Ops: after a Docker engine restart UDP 14550 lost
+  its port forward; `--no-deps --force-recreate live` restores it.
+
 ## 2026-12-07 (6) — Hardening: scan 8x faster, no refresh pile-up, program-delete leak
 - Health scan 267 s → 34 s on a 10-run-baseline flight: one ClickHouse query for all channels (`storage.fetch_channels`),
   one-sort quartiles in `learned.fit` (bit-identical to NumPy; test on real UAV-FD + ULog features).
