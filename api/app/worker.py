@@ -257,8 +257,11 @@ def _emit_run_events(db, run: Run, summary: dict) -> list:
 
 
 def _procs() -> ProcessPoolExecutor:
-    # spawn, not fork: a forked child would inherit the parent's open Postgres / ClickHouse connections
-    return ProcessPoolExecutor(WorkerSettings.max_jobs, mp_context=multiprocessing.get_context("spawn"))
+    # spawn, not fork: a forked child would inherit the parent's open Postgres / ClickHouse connections.
+    # One ingest per child: a parse's freed memory stays in the process (a 300 MB ULog left a child at 1.5 GB idle);
+    # a fresh child (0.6 s start, spawned between jobs) gives it back to the machine.
+    return ProcessPoolExecutor(WorkerSettings.max_jobs, mp_context=multiprocessing.get_context("spawn"),
+                               max_tasks_per_child=1)
 
 
 async def parse_run(ctx, run_id: str):

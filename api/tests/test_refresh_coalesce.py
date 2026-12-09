@@ -27,6 +27,7 @@ class _Redis:  # the four Redis calls coalesced() makes, in memory
 
 def test_burst_of_requests_runs_serially_and_covers_the_last_one():
     r, active, seen = _Redis(), [], []
+    started = None
 
     async def request():  # what enqueue + the job do: bump generation, then the job starts
         await r.incr("gen:refresh:x")
@@ -36,12 +37,15 @@ def test_burst_of_requests_runs_serially_and_covers_the_last_one():
         active.append(1)
         assert len(active) == 1, "two refreshes of one run in parallel"
         seen.append(r.d.get("gen:refresh:x"))
+        started.set()
         await asyncio.sleep(0.01)
         active.pop()
 
     async def main():
+        nonlocal started
+        started = asyncio.Event()
         first = asyncio.create_task(request())
-        await asyncio.sleep(0.001)  # first is mid-refresh when 5 more edits arrive
+        await started.wait()  # first is mid-refresh when 5 more edits arrive (no timing guess: Windows sleeps >= 15 ms)
         rest = await asyncio.gather(*(request() for _ in range(5)))
         return await first, rest
 

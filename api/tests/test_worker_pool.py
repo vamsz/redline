@@ -1,6 +1,7 @@
 """Ingest runs in a spawned process pool (parallel uploads use parallel cores); a dead child never loses the job."""
 
 import asyncio
+import os
 import uuid
 from concurrent.futures.process import BrokenProcessPool
 
@@ -18,6 +19,15 @@ def test_pool_is_spawned_with_one_process_per_job():
     finally:
         pool.shutdown()
     assert worker.WorkerSettings.on_startup is worker.startup
+
+
+def test_each_ingest_gets_a_fresh_child_so_memory_goes_back():
+    pool = worker._procs()
+    try:
+        pids = [pool.submit(os.getpid).result() for _ in range(worker.WorkerSettings.max_jobs + 2)]
+        assert len(set(pids)) == len(pids)  # a child never runs a second job with the first one's leftover heap
+    finally:
+        pool.shutdown()
 
 
 def test_crashed_child_gets_a_fresh_pool_and_the_job_is_retried():
