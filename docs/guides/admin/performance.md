@@ -48,10 +48,16 @@ What this means:
 - **Imports compete with plots.** During a 1.25 GB import, plot latency roughly doubles, and the import took 126 s
   instead of 65 s. On a shared server, schedule bulk imports outside test reviews, or give the worker its own CPU
   limit (`deploy.resources.limits.cpus`).
-- **Zoomed-out views are cheap.** ClickHouse keeps per-second and per-100-second min/max summaries (`samples_minmax`,
+- **Zoomed-out views are cheap.** ClickHouse keeps per-second and per-100-second min/max summaries (`samples_rollup`,
   filled automatically on insert), so a whole-flight view reads summaries, not millions of samples. Windows shorter
-  than about 2,000 seconds read raw samples (at most a few hundred thousand rows). The summaries cost about 30 % extra
-  disk (3.9 GiB next to 13 GiB of samples).
+  than about 2,000 seconds read raw samples (at most a few hundred thousand rows). The summaries cost about 20 % extra
+  disk (205 MiB next to 825 MiB of samples on the reference install; 768 MiB before plain min/max columns with
+  delta codecs replaced aggregate states in Dec 2026).
+- **Storage per sample:** about 3.9 bytes (16 raw): timestamps Delta + ZSTD(3), values ZSTD(3). DoubleDelta, Gorilla
+  and FPC were each measured on 50 M real samples and did not beat this by more than 2 %.
+- **Live latency:** a sample pushed over HTTP reaches watching browsers in about 10 ms (1 channel) to 17 ms (200
+  channels), median, on one laptop; watchers get it before it is stored. MAVLink / NMEA feeds stream to the screen every
+  20 ms and store every 0.5 s.
 - **To carry more:** more CPU cores for ClickHouse (query cost is CPU), or ClickHouse replicas behind the API in the
   Helm deployment. `API_WORKERS` (default 8) sets API processes; raising it alone does not help once ClickHouse is
   busy.

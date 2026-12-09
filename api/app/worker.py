@@ -275,6 +275,7 @@ async def parse_run(ctx, run_id: str):
 
 def backfill_rollups() -> None:
     """Runs stored before the min/max rollup existed (or restored from a backup) get it once, in the background."""
+    storage.migrate_rollup_v1()  # first: a copied run is not rebuilt from its samples
     for run_id in storage.unrolled_runs():
         storage.build_rollup(run_id)
 

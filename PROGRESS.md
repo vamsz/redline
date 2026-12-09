@@ -2,6 +2,24 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-10 — Performance: ingest, storage, live latency, run open, worker memory
+- Measured first, all on real data (300 MB PX4 ULog, 67.7 M samples; 2,870-channel hexa flight; NI capture):
+  | | before | after |
+  |---|---|---|
+  | 300 MB ULog ingest | 34.2 s | 22.4 s (1 GB ≈ 75 s, budget 120 s) |
+  | ClickHouse insert (4 threads) | 3.0 M rows/s | 4.9 M rows/s (RowBinary straight into `samples`) |
+  | min/max rollup on disk | 768 MiB | 205 MiB (`samples_rollup`: plain min/max + Delta/ZSTD) |
+  | live push → browser, 1 / 20 / 200 ch | 23 / 37 / 166 ms | 10 / 11 / 17 ms |
+  | open a 2,870-channel run | 67 ms | 30 ms |
+  | worker idle after big ingests | 2.05 GB | 190 MB (one ingest per child process) |
+  | plot p95, 16 users | 201 ms | 173 ms |
+- Live: watchers get samples before storage; catalog stats in one executemany; agent streams every 20 ms, stores every 0.5 s.
+- Raw sample codecs re-checked (DoubleDelta, Gorilla, FPC, ZSTD9): current ones within 2 %; left alone.
+- Old rollup table migrates itself (worker startup copies `samples_minmax`, then drops it).
+- Next: own vectorised ULog reader (pyulog's Python loop is 12 s of the 22 s); Postgres name sort on huge runs (~6 ms).
+- Note: "sub-millisecond" end-to-end is not reachable through a browser (60 Hz paint = 16 ms; authenticated HTTP
+  request through the proxy ≈ 4 ms on its own).
+
 ## 2026-12-07 (8) — Instruments: NI TDMS import, SDK instrument bridge, Connect > Instruments
 - Nominal's 366 instrument drivers checked: 324 are the open-source pymeasure + QCoDeS libraries; ~190 matter for
   defense/maritime/space test (DAQ, PSU/loads, DMM, scopes, RF/spectrum/VNA, chambers, pressure/vacuum, flow, VESC).

@@ -126,12 +126,15 @@ def test_live_redline_on_real_overspeed(client, as_user, org, stores, published,
                              slice(int(np.searchsorted(t_rel, 60)), int(np.searchsorted(t_rel, 70))),
                              slice(int(np.searchsorted(t_rel, 70)), int(np.searchsorted(t_rel, 80))))
     client.post(f"/live/{rid}/write", content=lp("ccvs1", "wheel_speed", kmh, before), headers=lead)
-    assert not published[-1][1]["alerts"]  # first minute: within limit
+    assert not any(m.get("alerts") for _, m in published)  # first minute: within limit
+    n = len(published)
     client.post(f"/live/{rid}/write", content=lp("ccvs1", "wheel_speed", kmh, during), headers=lead)
+    assert [list(m) for _, m in published[n:]] == [["ch"], ["alerts", "events"]]  # samples on screen before storage
     alert = published[-1][1]["alerts"][0]
     assert alert["test_point"] == "TP-SPD" and alert["observed"] == kmh.v[during].max() > 50 and len(sent) == 1
+    n = len(published)
     client.post(f"/live/{rid}/write", content=lp("ccvs1", "wheel_speed", kmh, later), headers=lead)
-    assert not published[-1][1]["alerts"]  # still over, but throttled: one alert per limit per 10 s
+    assert not any(m.get("alerts") for _, m in published[n:])  # still over, but throttled: one alert per 10 s
     run = client.get(f"/runs/{rid}", headers=lead).json()
     assert [e["level"] for e in run["events"]] == ["REDLINE"]
     assert client.get("/live", headers=lead).json()["feeds"][0]["alerts"] == 1
@@ -253,3 +256,25 @@ def test_push_reads_units_from_channel_names(client, as_user, org, stores, publi
     assert client.post(f"/live/{rid}/write", json=via_json, headers=lead).status_code == 200
     got = {c["name"]: c["unit"] for c in client.get(f"/runs/{rid}", headers=lead).json()["channels"]}
     assert got == {"imu.accel_x": "m/s²", "imu.gyro_x": "rad/s", "no_unit": ""}
+
+
+def test_agent_streams_every_sample_once_before_storing(client, as_user, org, stores, published, truck):  # noqa: F811
+    """MAVLink/NMEA feeds: the screen gets new samples every PREVIEW_S, storage every FLUSH_S. Across both paths each
+    real sample reaches watchers exactly once, and everything shown is stored."""
+    rpm, _ = truck
+    lead, pid = _program(client, as_user, org)
+    rid = client.post(f"/programs/{pid}/live", json={"kind": "push"}, headers=lead).json()["id"]
+    feed = liveagent.Feed(uuid.UUID(rid), {"kind": "mavlink_udp", "port": 14550})
+    n = 600
+    for i in range(n):  # real engine-speed samples arriving one by one; preview between, store every 150
+        feed.add("EEC1.rpm", "rpm", int(rpm.t_ns[i]), float(rpm.v[i]))
+        if i % 150 == 149:
+            feed.flush()
+        elif i % 25 == 24:
+            feed.preview()
+    feed.flush()
+    shown = [v for _, m in published for c in m.get("ch", {}).values() for v in c["v"]]
+    assert shown == rpm.v[:n].tolist()  # in order, no gaps, no repeats
+    assert sum(1 for _, m in published if "ch" in m) > 4  # previews, not only one message per store
+    ch = client.get(f"/runs/{rid}", headers=lead).json()["channels"][0]
+    assert ch["sample_count"] == n

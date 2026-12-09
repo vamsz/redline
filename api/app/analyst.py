@@ -307,7 +307,7 @@ def run_tool(name: str, args: dict, c: Ctx, db: Session, flags_out: list[str] | 
             for r in main.list_runs(pid, c, db)
         ][:30]
     if name == "get_run":
-        r = main.get_run(_uuid(args.get("run_id"), "run_id"), c, db)
+        r = main.run_detail(_uuid(args.get("run_id"), "run_id"), c, db)
         chans = [
             {
                 "name": security.wrap_untrusted(ch["name"], flags),
@@ -338,7 +338,7 @@ def run_tool(name: str, args: dict, c: Ctx, db: Session, flags_out: list[str] | 
             "hint": "use search or channel_stats for channels not listed",
         }
     if name == "get_run_events":
-        r = main.get_run(_uuid(args.get("run_id"), "run_id"), c, db)
+        r = main.run_detail(_uuid(args.get("run_id"), "run_id"), c, db)
         sev = args.get("severity")
         evs = r["events"]
         if isinstance(sev, str) and sev.strip():

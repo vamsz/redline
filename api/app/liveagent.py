@@ -22,7 +22,8 @@ from .db import SessionLocal
 from .models import Channel, Run
 
 log = logging.getLogger("redline.liveagent")
-FLUSH_S = 0.5
+FLUSH_S = 0.5  # storage path: ClickHouse wants few large inserts
+PREVIEW_S = 0.02  # screen path: new samples reach watchers within 20 ms (a browser repaints every 16 ms)
 OPENSKY_POLL_S = 15  # anonymous OpenSky: 10 s state resolution, daily credit budget
 OPENSKY = "https://opensky-network.org/api/states/all"
 # Topics PX4 Flight Review plots; a replay streams these first (a 2,600-channel log can't all be live at 1x).
@@ -41,7 +42,9 @@ class Feed(threading.Thread):
         self.stop = threading.Event()
         self.buf: dict[str, tuple[list[int], list[float], str]] = {}
         self.events: list[dict] = []
-        self.last_flush = time.monotonic()
+        self.last_flush = self.last_preview = time.monotonic()
+        self.ids: dict[str, uuid.UUID] = {}  # channel name -> id, once stored (the screen keys plots by id)
+        self.shown: dict[str, int] = {}  # buffered samples per channel already streamed
         self.sender: str | None = source.get("allow_from")  # UDP: the one host this feed records
         self.refused: set[str] = set()
 
@@ -66,11 +69,30 @@ class Feed(threading.Thread):
         ts.append(t_ns)
         vs.append(float(v))
 
+    def preview(self):
+        """Stream what arrived since the last preview to watchers, without storing it yet (flush stores it)."""
+        self.last_preview = time.monotonic()
+        ch = {}
+        for k, (t, v, u) in self.buf.items():
+            i, cid = self.shown.get(k, 0), self.ids.get(k)
+            if cid is None or len(t) <= i:
+                continue  # a new channel shows from its first store (<= FLUSH_S), then every PREVIEW_S
+            tt, vv = np.asarray(t[i:], np.int64), np.asarray(v[i:], np.float64)
+            ok = np.isfinite(vv)
+            if ok.any():
+                ch[str(cid)] = {"n": k, "u": u, **live._decimate(tt[ok], vv[ok])}
+            self.shown[k] = len(t)
+        if ch:
+            live.publish(self.run_id, {"ch": ch})
+
     def flush(self, arrays: live.Batch | None = None):
+        if arrays is None:
+            self.preview()  # the tail goes out now; push then skips the channels streamed in full
+        shown = set() if arrays else {k for k in self.buf if k in self.ids}
         self.last_flush = time.monotonic()
         batch = arrays or {k: (np.asarray(t, np.int64), np.asarray(v, np.float64), u)
                            for k, (t, v, u) in self.buf.items()}
-        events, self.buf, self.events = self.events, {}, []
+        events, self.buf, self.events, self.shown = self.events, {}, [], {}
         if not batch and not events:
             return
         with SessionLocal() as db:
@@ -78,11 +100,16 @@ class Feed(threading.Thread):
             if run is None or run.status != "live":
                 self.stop.set()
                 return
-            live.push(db, run, batch, events)
+            live.push(db, run, batch, events, shown)
+            if any(k not in self.ids for k in batch):
+                self.ids.update(db.execute(select(Channel.name, Channel.id).where(Channel.run_id == self.run_id)).all())
 
     def maybe_flush(self):
-        if time.monotonic() - self.last_flush >= FLUSH_S:
+        now = time.monotonic()
+        if now - self.last_flush >= FLUSH_S:
             self.flush()
+        elif now - self.last_preview >= PREVIEW_S and self.ids:
+            self.preview()
 
     def run(self):
         try:
@@ -115,7 +142,7 @@ def mavlink_udp(feed: Feed):
     m.recv = lambda n=None: _datagram(m.port, feed)  # pymavlink keeps no sender per datagram: filter before parsing
     try:
         while not feed.stop.is_set():
-            msg = m.recv_match(blocking=True, timeout=0.2)
+            msg = m.recv_match(blocking=True, timeout=PREVIEW_S)  # wake to stream a held tail
             if msg is not None and msg.get_type() != "BAD_DATA":
                 t = time.time_ns()
                 prefix = "" if msg.get_srcSystem() == 1 else f"sys{msg.get_srcSystem()}."  # same names as .tlog
@@ -151,7 +178,7 @@ def nmea_udp(feed: Feed):
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind(("0.0.0.0", feed.source["port"]))
-    sock.settimeout(0.2)
+    sock.settimeout(PREVIEW_S)
     p, sent = Parser(), 0
     try:
         while not feed.stop.is_set():

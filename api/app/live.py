@@ -32,7 +32,7 @@ import redis.asyncio as aredis
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
-from sqlalchemy import case, func, or_, select, update
+from sqlalchemy import bindparam, case, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -193,23 +193,28 @@ def _channel_ids(db: Session, run_id: uuid.UUID, batch: Batch) -> dict[str, uuid
     return ids
 
 
-def push(db: Session, run: Run, batch: Batch, events: list[dict] | None = None) -> int:
-    """Store a batch in the live run (ClickHouse + atomic catalog stats), check redlines, fan out to watchers."""
+def push(db: Session, run: Run, batch: Batch, events: list[dict] | None = None, shown=frozenset()) -> int:
+    """Store a batch in the live run (ClickHouse + atomic catalog stats), check redlines, fan out to watchers.
+    `shown`: channels the caller already streamed to watchers (the live agent's 20 ms preview): not sent twice."""
     batch = {k: (t[np.isfinite(v)], v[np.isfinite(v)], u) for k, (t, v, u) in batch.items()}
     batch = {k: x for k, x in batch.items() if len(x[0])}
     if not batch and not events:
         return 0
     ids = _channel_ids(db, run.id, batch)
+    if fresh := {k: x for k, x in batch.items() if k not in shown}:  # watchers first: the screen never waits on
+        # storage (a failed insert fails this request and the sender resends)
+        publish(run.id, {"ch": {str(ids[k]): {"n": k, "u": u, **_decimate(t, v)} for k, (t, v, u) in fresh.items()}})
     storage.insert_many(run.id, [(ids[k], t, v) for k, (t, v, _) in batch.items()])
-    n = 0
-    for k, (_, v, _u) in batch.items():  # SQL-side increments: concurrent writers never lose updates
-        lo, hi, s, m = float(v.min()), float(v.max()), float(v.sum()), len(v)
-        db.execute(update(Channel).where(Channel.id == ids[k]).values(
-            v_mean=(func.coalesce(Channel.v_mean, 0) * Channel.sample_count + s) / (Channel.sample_count + m),
-            sample_count=Channel.sample_count + m,
-            v_min=case((Channel.v_min > lo, lo), else_=Channel.v_min),
-            v_max=case((Channel.v_max < hi, hi), else_=Channel.v_max)))
-        n += m
+    stats = [{"cid": ids[k], "b_lo": float(v.min()), "b_hi": float(v.max()), "b_s": float(v.sum()), "b_m": len(v)}
+             for k, (_, v, _u) in batch.items()]
+    n = sum(s["b_m"] for s in stats)
+    if stats:  # one executemany (psycopg pipelines it), not a round trip per channel: 200 channels cost 130 ms
+        ch, m = Channel.__table__.c, bindparam("b_m")
+        db.connection().execute(update(Channel.__table__).where(ch.id == bindparam("cid")).values(  # SQL-side: no lost
+            v_mean=(func.coalesce(ch.v_mean, 0) * ch.sample_count + bindparam("b_s")) / (ch.sample_count + m),  # update
+            sample_count=ch.sample_count + m,
+            v_min=case((ch.v_min > bindparam("b_lo"), bindparam("b_lo")), else_=ch.v_min),
+            v_max=case((ch.v_max < bindparam("b_hi"), bindparam("b_hi")), else_=ch.v_max)), stats)
     if batch:
         t0 = min(int(t.min()) for t, _, _ in batch.values())
         t1 = max(int(t.max()) for t, _, _ in batch.values())
@@ -235,9 +240,9 @@ def push(db: Session, run: Run, batch: Batch, events: list[dict] | None = None) 
         from .connections import enqueue_deliveries
 
         enqueue_deliveries(hooks)
-    publish(run.id, {"ch": {str(ids[k]): {"n": k, "u": u, **_decimate(t, v)} for k, (t, v, u) in batch.items()},
-                     "alerts": alerts, "events": [{"t": e["t_ns"] / 1e9, "level": e["level"], "text": e["text"]}
-                                                  for e in new_events]})
+    if new_events:
+        publish(run.id, {"alerts": alerts, "events": [{"t": e["t_ns"] / 1e9, "level": e["level"], "text": e["text"]}
+                                                      for e in new_events]})
     return n
 
 

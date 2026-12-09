@@ -62,34 +62,53 @@ ROLLUP_NS = (1_000_000_000, 100_000_000_000)  # 1 s, 100 s: at most one row per 
 # would store about one row per sample for the many channels logged at <= 100 Hz)
 
 
+ROLLUP = "samples_rollup"
+
+
 def _ensure_rollup(c):
-    c.command("""CREATE TABLE IF NOT EXISTS samples_minmax (
-                   run_id UUID, channel_id UUID, level UInt8, k Int64,
-                   t AggregateFunction(min, Int64), lo AggregateFunction(min, Float64),
-                   hi AggregateFunction(max, Float64)
+    # Plain min/max columns (SimpleAggregateFunction) with time-series codecs, not aggregate states: same envelope,
+    # and k/t (increasing per channel) delta-encode. Measured on 5 M real rollup rows: 12.0 -> 5.5 bytes per row.
+    c.command(f"""CREATE TABLE IF NOT EXISTS {ROLLUP} (
+                   run_id UUID, channel_id UUID, level UInt8, k Int64 CODEC(Delta(8), ZSTD(3)),
+                   t SimpleAggregateFunction(min, Int64) CODEC(Delta(8), ZSTD(3)),
+                   lo SimpleAggregateFunction(min, Float64) CODEC(ZSTD(3)),
+                   hi SimpleAggregateFunction(max, Float64) CODEC(ZSTD(3))
                  ) ENGINE = AggregatingMergeTree ORDER BY (run_id, channel_id, level, k)""")
     for i, ns in enumerate(ROLLUP_NS):
-        c.command(f"CREATE MATERIALIZED VIEW IF NOT EXISTS samples_minmax_{i} TO samples_minmax AS "
-                  f"{_rollup_select(i, ns, '')}")
+        c.command(f"CREATE MATERIALIZED VIEW IF NOT EXISTS {ROLLUP}_{i} TO {ROLLUP} AS {_rollup_select(i, ns, '')}")
 
 
 def _rollup_select(level: int, ns: int, where: str) -> str:
     return (f"SELECT run_id, channel_id, toUInt8({level}) AS level, intDiv(ts, {ns}) AS k, "
-            "minState(ts) AS t, minState(v) AS lo, maxState(v) AS hi "
+            "min(ts) AS t, min(v) AS lo, max(v) AS hi "
             f"FROM (SELECT run_id, channel_id, toUnixTimestamp64Nano(t) AS ts, v FROM samples {where}) "
             "GROUP BY run_id, channel_id, k")
+
+
+def migrate_rollup_v1() -> None:
+    """Installs from before 2026-12: copy the old aggregate-state rollup (samples_minmax) into ROLLUP, then drop it.
+    Worker only (one process). Until a run is copied its plots read raw samples, as for any run without a rollup."""
+    c = ch()
+    if not c.query("EXISTS TABLE samples_minmax").result_rows[0][0]:
+        return
+    c.command(f"INSERT INTO {ROLLUP} SELECT run_id, channel_id, level, k, finalizeAggregation(t), "
+              "finalizeAggregation(lo), finalizeAggregation(hi) FROM samples_minmax",
+              settings={"max_threads": 2})  # re-copying after a crash only repeats rows: min/max merge them away
+    for i in range(len(ROLLUP_NS)):
+        c.command(f"DROP VIEW IF EXISTS samples_minmax_{i}")
+    c.command("DROP TABLE IF EXISTS samples_minmax")
 
 
 def unrolled_runs() -> list[uuid.UUID]:
     """Runs with samples but no rollup (stored before it existed, or restored from a backup)."""
     return [r[0] for r in ch().query("SELECT DISTINCT run_id FROM samples WHERE run_id NOT IN "
-                                     "(SELECT DISTINCT run_id FROM samples_minmax)").result_rows]
+                                     f"(SELECT DISTINCT run_id FROM {ROLLUP})").result_rows]
 
 
 def build_rollup(run_id: uuid.UUID):
     """Fill one run's rollup from its samples. Safe to repeat: min/max states merge to the same result."""
     for i, ns in enumerate(ROLLUP_NS):
-        ch().command(f"INSERT INTO samples_minmax {_rollup_select(i, ns, 'WHERE run_id = {r:UUID}')}",
+        ch().command(f"INSERT INTO {ROLLUP} {_rollup_select(i, ns, 'WHERE run_id = {r:UUID}')}",
                      parameters={"r": run_id},  # background: leave cores and memory to users
                      settings={"max_threads": 2, "max_bytes_before_external_group_by": 1_000_000_000})
 
@@ -123,7 +142,7 @@ def purge_runs(run_ids: list[uuid.UUID], raw_keys: list[str], raw_prefixes: list
     every version of their raw objects (the raw bucket is versioned by object lock) and derived files.
     Returns how many raw object versions were removed."""
     for i in range(0, len(run_ids), 500):
-        for table in ("samples", "samples_minmax"):
+        for table in ("samples", ROLLUP):
             ch().command(f"ALTER TABLE {table} DELETE WHERE run_id IN {{ids:Array(UUID)}}",
                          parameters={"ids": [str(r) for r in run_ids[i:i + 500]]})
     m, n = minio(), 0
@@ -140,21 +159,13 @@ def purge_runs(run_ids: list[uuid.UUID], raw_keys: list[str], raw_prefixes: list
 def delete_run_samples(run_id: uuid.UUID):
     """Re-ingest starts clean. A first ingest has nothing to delete, and a lightweight DELETE costs 1-6 s on a large
     table even when nothing matches, so check first (primary-key lookup, milliseconds)."""
-    for table in ("samples", "samples_minmax"):
+    for table in ("samples", ROLLUP):
         if ch().query(f"SELECT 1 FROM {table} WHERE run_id = {{r:UUID}} LIMIT 1", parameters={"r": run_id}).result_rows:
             ch().command(f"DELETE FROM {table} WHERE run_id = {{r:UUID}}", parameters={"r": run_id})
 
 
 def insert_samples(run_id: uuid.UUID, channel_id: uuid.UUID, t_ns: np.ndarray, v: np.ndarray):
-    # Only (t, v) cross the wire as one packed numpy buffer; ClickHouse fills the constant ids server-side.
-    # ~2.8M rows/s vs ~1.2M with per-row UUID serialization. ids are uuid.UUID objects → safe to inline.
-    sql = (f"INSERT INTO samples SELECT toUUID('{uuid.UUID(str(run_id))}'), toUUID('{uuid.UUID(str(channel_id))}'), "
-           "fromUnixTimestamp64Nano(t), v FROM input('t Int64, v Float64') FORMAT RowBinary")
-    step = 5_000_000  # bounded memory per request (80 MB)
-    for i in range(0, len(t_ns), step):
-        rec = np.empty(min(step, len(t_ns) - i), dtype=[("t", "<i8"), ("v", "<f8")])
-        rec["t"], rec["v"] = t_ns[i:i + step], v[i:i + step]
-        ch().command(sql, data=rec.tobytes())
+    insert_many(run_id, [(channel_id, t_ns, v)])
 
 
 def _ch_uuid(u: uuid.UUID) -> bytes:
@@ -167,14 +178,16 @@ FLUSH_BATCH_SAMPLES = 500_000
 
 
 def _flush_many(run_id: uuid.UUID, items: list[tuple[uuid.UUID, np.ndarray, np.ndarray]], n: int):
-    rec = np.empty(n, dtype=[("c", "V16"), ("t", "<i8"), ("v", "<f8")])
+    """RowBinary straight into the table (DateTime64(9) is Int64 ns on the wire): no INSERT ... SELECT FROM input()
+    conversion step. Measured on 12 M real ULog samples, 4 threads: 3.0 -> 4.9 M rows/s."""
+    rec = np.empty(n, dtype=[("r", "V16"), ("c", "V16"), ("t", "<i8"), ("v", "<f8")])
+    rec["r"] = np.frombuffer(_ch_uuid(run_id), dtype="V16")[0]
     i = 0
     for cid, t, v in items:
         rec["c"][i:i + len(t)] = np.frombuffer(_ch_uuid(cid), dtype="V16")[0]
         rec["t"][i:i + len(t)], rec["v"][i:i + len(t)] = t, v
         i += len(t)
-    ch().command(f"INSERT INTO samples SELECT toUUID('{uuid.UUID(str(run_id))}'), c, fromUnixTimestamp64Nano(t), v "
-                 "FROM input('c UUID, t Int64, v Float64') FORMAT RowBinary", data=rec.tobytes())
+    ch().raw_insert("samples", None, rec.tobytes(), fmt="RowBinary")
 
 
 def insert_many(run_id: uuid.UUID, items: list[tuple[uuid.UUID, np.ndarray, np.ndarray]]):
@@ -238,7 +251,7 @@ def _by_channel(raw: bytes) -> dict[str, tuple[np.ndarray, np.ndarray]]:
 
 def delete_channel_samples(run_id: uuid.UUID, channel_ids: list[uuid.UUID]):
     if channel_ids:
-        for table in ("samples", "samples_minmax"):
+        for table in ("samples", ROLLUP):
             ch().command(f"DELETE FROM {table} WHERE run_id = {{r:UUID}} AND channel_id IN {{c:Array(UUID)}}",
                          parameters={"r": run_id, "c": channel_ids})
 
@@ -257,8 +270,8 @@ def downsample(run_id: uuid.UUID, channel_ids: list[uuid.UUID], t0_ns: int, t1_n
         _fill(out, channel_ids, ch().query(
             """SELECT indexOf({c:Array(UUID)}, channel_id) AS ci,
                       intDiv(greatest(k * {ns:Int64}, {t0:Int64}) - {t0:Int64}, {b:Int64}) AS kk,
-                      minMerge(t), minMerge(lo), maxMerge(hi)
-               FROM samples_minmax
+                      min(t), min(lo), max(hi)
+               FROM samples_rollup
                WHERE run_id = {r:UUID} AND channel_id IN {c:Array(UUID)} AND level = {lv:UInt8}
                  AND k >= intDiv({t0:Int64}, {ns:Int64}) AND k <= intDiv({t1:Int64}, {ns:Int64})
                GROUP BY ci, kk ORDER BY ci, kk""",

@@ -83,7 +83,39 @@ def test_zoomed_in_reads_raw_samples(run):
 
 def test_rollup_rebuilt_for_runs_stored_without_it(run):
     rid, ids, _ = run
-    storage.ch().command("DELETE FROM samples_minmax WHERE run_id = {r:UUID}", parameters={"r": rid})
+    storage.ch().command("DELETE FROM samples_rollup WHERE run_id = {r:UUID}", parameters={"r": rid})
     assert rid in storage.unrolled_runs()
     storage.build_rollup(rid)
     assert rid not in storage.unrolled_runs()
+
+
+def test_old_aggregate_state_rollup_is_copied_then_dropped(run):
+    """An install from before the compact rollup: its samples_minmax (aggregate states) moves over, same plots."""
+    rid, ids, pick = run
+    c = storage.ch()
+    a, b = min(int(x.t_ns[0]) for x in pick), max(int(x.t_ns[-1]) for x in pick)
+    before = storage.downsample(rid, ids, a, b, 60)
+    c.command("""CREATE TABLE IF NOT EXISTS samples_minmax (run_id UUID, channel_id UUID, level UInt8, k Int64,
+                 t AggregateFunction(min, Int64), lo AggregateFunction(min, Float64), hi AggregateFunction(max, Float64)
+                 ) ENGINE = AggregatingMergeTree ORDER BY (run_id, channel_id, level, k)""")
+    for i, ns in enumerate(storage.ROLLUP_NS):  # the old schema, filled the way the old code filled it
+        c.command(f"INSERT INTO samples_minmax SELECT run_id, channel_id, toUInt8({i}), intDiv(ts, {ns}) AS k, "
+                  "minState(ts), minState(v), maxState(v) FROM (SELECT run_id, channel_id, "
+                  "toUnixTimestamp64Nano(t) AS ts, v FROM samples WHERE run_id = {r:UUID}) "
+                  "GROUP BY run_id, channel_id, k",
+                  parameters={"r": rid})
+    c.command(f"DELETE FROM {storage.ROLLUP} WHERE run_id = {{r:UUID}}", parameters={"r": rid})
+    assert rid in storage.unrolled_runs()
+    storage.migrate_rollup_v1()
+    assert not c.query("EXISTS TABLE samples_minmax").result_rows[0][0]
+    assert rid not in storage.unrolled_runs()
+    assert storage.downsample(rid, ids, a, b, 60) == before
+
+
+def test_samples_round_trip_bit_exact(run):
+    """The RowBinary insert writes ids, ns timestamps and float64 values exactly as parsed."""
+    rid, ids, pick = run
+    for cid, c in zip(ids, pick, strict=True):
+        t, v = storage.fetch_channel(rid, cid)
+        np.testing.assert_array_equal(t, c.t_ns)
+        np.testing.assert_array_equal(v, c.v)
