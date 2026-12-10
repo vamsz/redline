@@ -2,6 +2,22 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-10 (2) — Performance round 2: ingest -26 %, exports 1.8x
+- Measured on the real 300 MB PX4 log (67.7 M samples), in the worker container:
+  | | before | after |
+  |---|---|---|
+  | 300 MB ULog ingest | 22.4 s | 16.5 s (1 GB ≈ 55 s, budget 120 s) |
+  | ULog read (pyulog → own numpy data walk) | 5.3 s | 3.4 s, output identical (pyulog `==`) |
+  | ClickHouse insert, 4 threads, build included | 8.4 M rows/s (RowBinary) | 12.5 M rows/s (Native) |
+  | rollup | 2 materialized views (halved insert speed) | computed by the writer with numpy, same rows |
+  | shared CSV export, 1.3 M rows | 3.5 s | 2.0 s, byte-identical |
+- Rollup views dropped on startup; the writer's rollup = ClickHouse GROUP BY (test, buckets split across batches).
+- Earlier "parse = 12 s" was cProfile overhead; real parse was 4.4 s. Insert was the bottleneck.
+- Tried and rejected (measured): inserts in processes (24-35 s, pickling), 1-2 M-row batches, 2/8 threads, LZ4 body.
+- Open: CSV export quotes negative numbers ('-0.5) by design of the injection test; pandas reads them as text.
+- Next: ~3 s more is possible by skipping 1 s rollup rows for slow channels, but only with a per-channel rule
+  (a channel half-covered by rollup would plot wrong); not done.
+
 ## 2026-12-10 — Performance: ingest, storage, live latency, run open, worker memory
 - Measured first, all on real data (300 MB PX4 ULog, 67.7 M samples; 2,870-channel hexa flight; NI capture):
   | | before | after |

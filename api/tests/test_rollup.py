@@ -112,6 +112,27 @@ def test_old_aggregate_state_rollup_is_copied_then_dropped(run):
     assert storage.downsample(rid, ids, a, b, 60) == before
 
 
+def test_writer_rollup_equals_clickhouse_group_by(run, monkeypatch):
+    """The rollup the writer computes (numpy, per batch) = ClickHouse's own GROUP BY over the stored samples. Small
+    batches split buckets across inserts: the partial rows must merge to the same min/max."""
+    _, _, pick = run
+    rid, ids = uuid.uuid4(), [uuid.uuid4() for _ in pick]
+    monkeypatch.setattr(storage, "FLUSH_BATCH_SAMPLES", 7_777)
+    storage.insert_many(rid, [(i, c.t_ns, c.v) for i, c in zip(ids, pick, strict=True)])
+    q = (f"SELECT channel_id, level, k, min(t), min(lo), max(hi) FROM {storage.ROLLUP} WHERE run_id = {{r:UUID}} "
+         "GROUP BY channel_id, level, k ORDER BY channel_id, level, k")
+    try:
+        mine = storage.ch().query(q, parameters={"r": rid}).result_rows
+        storage.ch().command(f"DELETE FROM {storage.ROLLUP} WHERE run_id = {{r:UUID}}", parameters={"r": rid})
+        storage.build_rollup(rid)
+        assert mine == storage.ch().query(q, parameters={"r": rid}).result_rows
+        assert len(mine) > 100
+        assert not storage.ch().query("SELECT count() FROM system.tables WHERE database = currentDatabase() "
+                                      "AND engine = 'MaterializedView'").result_rows[0][0]
+    finally:
+        storage.delete_run_samples(rid)
+
+
 def test_samples_round_trip_bit_exact(run):
     """The RowBinary insert writes ids, ns timestamps and float64 values exactly as parsed."""
     rid, ids, pick = run

@@ -49,7 +49,7 @@ What this means:
   instead of 65 s. On a shared server, schedule bulk imports outside test reviews, or give the worker its own CPU
   limit (`deploy.resources.limits.cpus`).
 - **Zoomed-out views are cheap.** ClickHouse keeps per-second and per-100-second min/max summaries (`samples_rollup`,
-  filled automatically on insert), so a whole-flight view reads summaries, not millions of samples. Windows shorter
+  computed by the writer from each batch it inserts; no materialized views, which halved insert speed), so a whole-flight view reads summaries, not millions of samples. Windows shorter
   than about 2,000 seconds read raw samples (at most a few hundred thousand rows). The summaries cost about 20 % extra
   disk (205 MiB next to 825 MiB of samples on the reference install; 768 MiB before plain min/max columns with
   delta codecs replaced aggregate states in Dec 2026).
@@ -68,6 +68,10 @@ What this means:
   ClickHouse insert bandwidth becomes the limit.
 - Within one import, ClickHouse inserts run on 4 threads while the file is still being parsed, and ULog metadata
   comes from the same read as the samples (the file is read once).
+- Samples go to ClickHouse as Native (columnar) blocks: 12.5 M rows/s on 4 threads vs 8.4 M for RowBinary (10 M real
+  samples, build cost included). ULog data messages are gathered with numpy instead of pyulog's per-message loop
+  (same output; unusual files, e.g. with appended data, use pyulog as before).
+- Measured 2026-12-10, one real 300 MB PX4 log (67.7 M samples): 22.4 s -> 16.5 s end to end (a 1 GB log ≈ 55 s).
 - Memory per import is bounded: the worker flushes every 500,000 samples (about 16 MB).
 
 ## Sizing

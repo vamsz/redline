@@ -55,8 +55,10 @@ def ch():
     return c
 
 
-# Min/max rollup: a zoomed-out plot reads pre-aggregated buckets instead of scanning every sample. Filled on insert by
-# materialized views (one per level); min/max states merge exactly, so the envelope is the same as from raw samples.
+# Min/max rollup: a zoomed-out plot reads pre-aggregated buckets instead of scanning every sample. Filled by the writer
+# itself (_flush_many: numpy over the batch it already holds), not materialized views: the views halved insert speed
+# (5 M real samples: 4.9 -> 10.2 M rows/s without). Partial rows of one bucket merge exactly (min/max), so the envelope
+# is the same as from raw samples.
 # Measured on a real 47 M-sample PX4 run: full-run plots of the 4 densest channels read 7.5 M rows without it.
 ROLLUP_NS = (1_000_000_000, 100_000_000_000)  # 1 s, 100 s: at most one row per channel-second (a finer level
 # would store about one row per sample for the many channels logged at <= 100 Hz)
@@ -74,8 +76,8 @@ def _ensure_rollup(c):
                    lo SimpleAggregateFunction(min, Float64) CODEC(ZSTD(3)),
                    hi SimpleAggregateFunction(max, Float64) CODEC(ZSTD(3))
                  ) ENGINE = AggregatingMergeTree ORDER BY (run_id, channel_id, level, k)""")
-    for i, ns in enumerate(ROLLUP_NS):
-        c.command(f"CREATE MATERIALIZED VIEW IF NOT EXISTS {ROLLUP}_{i} TO {ROLLUP} AS {_rollup_select(i, ns, '')}")
+    for i in range(len(ROLLUP_NS)):  # installs from before 2026-12-10 filled it with views
+        c.command(f"DROP VIEW IF EXISTS {ROLLUP}_{i}")
 
 
 def _rollup_select(level: int, ns: int, where: str) -> str:
@@ -178,16 +180,69 @@ FLUSH_BATCH_SAMPLES = 500_000
 
 
 def _flush_many(run_id: uuid.UUID, items: list[tuple[uuid.UUID, np.ndarray, np.ndarray]], n: int):
-    """RowBinary straight into the table (DateTime64(9) is Int64 ns on the wire): no INSERT ... SELECT FROM input()
-    conversion step. Measured on 12 M real ULog samples, 4 threads: 3.0 -> 4.9 M rows/s."""
-    rec = np.empty(n, dtype=[("r", "V16"), ("c", "V16"), ("t", "<i8"), ("v", "<f8")])
-    rec["r"] = np.frombuffer(_ch_uuid(run_id), dtype="V16")[0]
-    i = 0
-    for cid, t, v in items:
-        rec["c"][i:i + len(t)] = np.frombuffer(_ch_uuid(cid), dtype="V16")[0]
-        rec["t"][i:i + len(t)], rec["v"][i:i + len(t)] = t, v
-        i += len(t)
-    ch().raw_insert("samples", None, rec.tobytes(), fmt="RowBinary")
+    """ClickHouse Native (columnar) blocks: t and v go over as the parsed arrays, concatenated, with no per-row packing
+    or INSERT ... SELECT conversion. Measured on 10 M real ULog samples, 4 threads, build included: RowBinary 8.4 ->
+    Native 12.5 M rows/s. Rollup first: if the samples insert then fails, the ingest fails and a reparse clears both."""
+    items = [x for x in items if len(x[1])]
+    if not items:
+        return
+    lens = np.array([len(x[1]) for x in items])
+    c = np.repeat(np.frombuffer(b"".join(_ch_uuid(x[0]) for x in items), "V16"), lens)
+    t = np.concatenate([x[1] for x in items]).astype("<i8", copy=False)
+    v = np.concatenate([x[2] for x in items]).astype("<f8", copy=False)
+    r = _ch_uuid(run_id)
+    rc, level, k, rt, lo, hi = _rollup(c, t, v, np.r_[0, np.cumsum(lens)[:-1]])
+    _native(ROLLUP, len(k), [("run_id", "UUID", r * len(k)), ("channel_id", "UUID", rc), ("level", "UInt8", level),
+                             ("k", "Int64", k), ("t", "SimpleAggregateFunction(min, Int64)", rt),
+                             ("lo", "SimpleAggregateFunction(min, Float64)", lo),
+                             ("hi", "SimpleAggregateFunction(max, Float64)", hi)])
+    _native("samples", len(t), [("run_id", "UUID", r * len(t)), ("channel_id", "UUID", c),
+                                ("t", "DateTime64(9)", t), ("v", "Float64", v)])
+
+
+def _native(table: str, rows: int, cols: list[tuple[str, str, bytes | np.ndarray]]):
+    """One Native block: column count, row count, then per column its name, type and raw little-endian values
+    (UUID = two little-endian UInt64, DateTime64(9) = Int64 ns)."""
+    def s(x: str) -> bytes:
+        return _varint(len(x)) + x.encode()
+
+    parts = [_varint(len(cols)), _varint(rows)]
+    for name, typ, data in cols:
+        parts += [s(name), s(typ), data if isinstance(data, bytes) else data.tobytes()]
+    ch().raw_insert(table, None, b"".join(parts), fmt="Native")
+
+
+def _varint(x: int) -> bytes:
+    out = bytearray()
+    while True:
+        out.append((x & 0x7F) | (0x80 if x > 0x7F else 0))
+        x >>= 7
+        if not x:
+            return bytes(out)
+
+
+def _rollup(c: np.ndarray, t: np.ndarray, v: np.ndarray, seg: np.ndarray) -> list[np.ndarray]:
+    """One min/max row per run of consecutive samples in the same channel and bucket (= what the old views wrote:
+    unsorted times only give more partial rows, which merge). Coarser levels come from the 1 s rows (5x fewer).
+    Returns channel, level, k, t, lo, hi columns."""
+    new = np.zeros(len(t), bool)
+    new[seg] = True  # a channel starts
+    k, x, out = _intdiv(t, ROLLUP_NS[0]), (t, v, v), []
+    for level, ns in enumerate(ROLLUP_NS):
+        if level:
+            k = _intdiv(k, ns // ROLLUP_NS[level - 1])
+        cut = new.copy()
+        cut[1:] |= k[1:] != k[:-1]
+        at = np.flatnonzero(cut)
+        x = (np.minimum.reduceat(x[0], at), np.fmin.reduceat(x[1], at), np.fmax.reduceat(x[2], at))
+        c, k, new = c[at], k[at], new[at]
+        out.append((c, np.full(len(at), level, np.uint8), k, *x))
+    return [np.concatenate(col) for col in zip(*out, strict=True)]
+
+
+def _intdiv(a: np.ndarray, d: int) -> np.ndarray:
+    """ClickHouse intDiv: truncates toward zero (numpy // floors)."""
+    return a // d if not len(a) or a.min() >= 0 else np.abs(a) // d * np.sign(a)
 
 
 def insert_many(run_id: uuid.UUID, items: list[tuple[uuid.UUID, np.ndarray, np.ndarray]]):

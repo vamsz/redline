@@ -587,9 +587,9 @@ def mat_metadata(path: str) -> dict:
 
 def parse_ulog(path: str, meta: dict | None = None) -> Iterator[Channel]:
     """PX4 ULog: one channel per numeric field per topic instance. Time = boot-relative µs → ns."""
-    from pyulog import ULog
+    from .ulogfast import read
 
-    log = ULog(path)
+    log = read(path)
     if meta is not None:
         meta.update(_ulog_meta(log))
     for d in log.data_list:
@@ -761,9 +761,9 @@ def metadata(path: str, fmt: str, csv_mapping: dict | None = None) -> dict:
         return meta
     if fmt != "ulog":
         return {}
-    from pyulog import ULog
+    from .ulogfast import read
 
-    return _ulog_meta(ULog(path, ["vehicle_gps_position", "sensor_gps"]))  # header, params, messages always read
+    return _ulog_meta(read(path, ["vehicle_gps_position", "sensor_gps"]))  # header, params, messages always read
 
 
 def _ulog_meta(log) -> dict:
