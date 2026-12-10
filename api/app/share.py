@@ -18,6 +18,11 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from . import security, storage
+
+try:
+    import redline_native as _rs  # api/native: CSV rows ~10x faster, same bytes
+except ImportError:
+    _rs = None
 from .access import _program, _run, _utc_start, series_response
 from .auth import Ctx, ctx
 from .db import get_db
@@ -289,7 +294,7 @@ def shared_export(
     buf.write(f"# source {safe_run} sha256 {r.sha256} · window {w0:.3f}-{w1:.3f} s · do not redistribute\n")
     w = csv.writer(buf)
     w.writerow(["t_s", "channel", "unit", "value"])
-    rows = 0
+    rows, parts = 0, []
     for ch in chans:
         if rows >= MAX_EXPORT_ROWS:
             break
@@ -297,16 +302,19 @@ def shared_export(
         t = (np.asarray(t_ns) - r.t_start_ns) / 1e9
         keep = (t >= w0) & (t <= w1)
         t, v = t[keep][:MAX_EXPORT_ROWS - rows], np.asarray(v)[keep][:MAX_EXPORT_ROWS - rows]
-        # one f-string per row, name/unit cells rendered once: same bytes as csv.writer per cell, 1.8x faster
+        # name/unit cells rendered once; rows in Rust (redline_native) or one f-string each: same bytes as csv.writer
         mid = io.StringIO()
         csv.writer(mid).writerow(["", security.sanitize_csv_cell(ch.name), security.sanitize_csv_cell(ch.unit), ""])
         mid = mid.getvalue()[:-2]
-        buf.writelines([f"{_num(f'{a:.9f}')}{mid}{_num(repr(b))}\r\n"
-                        for a, b in zip(t.tolist(), v.tolist(), strict=True)])
+        if _rs:
+            parts.append(_rs.csv_rows(np.ascontiguousarray(t, "<f8"), np.ascontiguousarray(v, "<f8"), mid.encode()))
+        else:
+            parts.append("".join([f"{_num(f'{a:.9f}')}{mid}{_num(repr(b))}\r\n"
+                                  for a, b in zip(t.tolist(), v.tolist(), strict=True)]).encode())
         rows += len(t)
     fname = security.safe_filename(f"{r.name}-share-{str(s.id)[:8]}", "share") + ".csv"
     return Response(
-        buf.getvalue(),
+        buf.getvalue().encode() + b"".join(parts),
         media_type="text/csv",
         headers={"content-disposition": f'attachment; filename="{fname}"'},
     )

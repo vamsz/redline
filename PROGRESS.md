@@ -8,7 +8,10 @@
 - Inserts: UUID columns as LowCardinality in the Native block: 1.7 GB -> 0.67 GB per 31 M samples, prep 3x faster.
 - Import of the 300 MB log 23.9 -> ~18-20 s while the AI benchmark queue loads the laptop (clean number pending).
 - Measured, not changed: 6/8 insert threads (noise under load). ClickHouse insert (sort + ZSTD) is now the limit.
-- Next Rust candidates: CSV export (needs Python-repr-identical float text), rollup prep.
+- Rust slice 3: shared CSV export rows (`csv_rows`) byte-identical to Python on every value of a real flight:
+  1.19 -> 0.46 s per 1.3 M rows. Real data caught two traps: exact decimal ties (Python rounds to even, Rust up)
+  and powers of two (the even neighbour may not read back) -> both handled, test_native.
+- Next Rust candidates: rollup prep, health-scan statistics.
 
 ## 2026-12-10 (4) — Fits a 16 GB laptop: idle 3.4 -> 1.7 GB
 - API: 8 -> 4 processes (`API_WORKERS`), scipy + anthropic imported lazily (-89 MB each), `MALLOC_ARENA_MAX=2`
