@@ -2,6 +2,13 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-10 (9) — ArduPilot DataFlash vectorised: 17x
+- `_df_fast`: message bodies gathered per type (Rust gather / numpy) and decoded in one go; times with the GPS-µs
+  clock's float operations. Scale factors / units / instance keys taken by replaying, through pymavlink, only the
+  layout messages (FMT/FMTU/UNIT/MULT) + each channel's first message (FMT re-creation resets scale factors).
+  Fallback to pymavlink unless clean (back-to-back messages, GPS-µs clock, no TimeMS-first types).
+- 12 MB plane log 2.10 -> 0.126 s; VTOL 0.60 -> 0.14 s. Test: equal to pymavlink on both real logs (host + Rust).
+
 ## 2026-12-10 (8) — MAVLink .tlog in Rust: 41x, every frame decoded with its own protocol
 - Parser speeds measured warm (first numbers included imports: Ch10 is 27-104 MB/s, not slow). Slow ones:
   tlog 1.7, DataFlash 5-6, ROS2 5, CAN 10 MB/s.

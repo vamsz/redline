@@ -423,9 +423,152 @@ def parse_dataflash(path: str, chunk_rows: int = 500_000) -> Iterator[Channel]:
 
     log = DFReader.DFReader_binary(path)
     try:  # the reader memory-maps the file: release it, or Windows cannot delete the worker's temp copy
+        fast = _df_fast(log)
+    finally:
+        log.close()
+    if fast is not None:
+        yield from fast
+        return
+    log = DFReader.DFReader_binary(path)  # fresh: the fast path's replay moved the reader's state
+    try:
         yield from _df_read(log, chunk_rows)
     finally:
         log.close()
+
+
+_DF_DTYPE = {"b": "i1", "B": "u1", "h": "<i2", "H": "<u2", "i": "<i4", "I": "<u4", "f": "<f4", "d": "<f8",
+             "q": "<i8", "Q": "<u8", "e": "<f2"}
+
+
+def _df_fast(log) -> list[Channel] | None:
+    """_df_read's result, vectorised: message bodies gathered per type (redline_native, numpy fallback) and decoded
+    in one go, times from the log's GPS-µs clock (the same float operations). Whatever _df_read takes from the
+    reader's changing state (scale factors, units, instance field at each channel's first message) comes from
+    replaying exactly the messages that change that state, plus each channel's first message, through pymavlink.
+    None (-> _df_read) unless the log is clean: messages back to back, GPS-µs clock, no TimeMS-first types, no
+    instance field appearing mid-log."""
+    from pymavlink import DFReader
+
+    from .ulogfast import _rs
+
+    if type(log.clock) is not DFReader.DFReaderClock_usec:
+        return None
+    fmts, data, n = log.formats, log.data_map, log.data_len
+    types = [t for t in range(256) if log.offsets[t]]
+    if any(t not in fmts for t in types):
+        return None
+    offs = {t: np.asarray(log.offsets[t], np.int64) for t in types}
+    offs = {t: o[o + fmts[t].len <= n] for t, o in offs.items()}  # the reader indexes a cut-short last message too
+    types = [t for t in types if len(offs[t])]
+    allo = np.concatenate([offs[t] for t in types])
+    alll = np.concatenate([np.full(len(offs[t]), fmts[t].len) for t in types])
+    o = np.argsort(allo, kind="stable")
+    allo, alll = allo[o], alll[o]
+    if not len(allo) or allo[0] != 0 or (allo[1:] != allo[:-1] + alll[:-1]).any():
+        return None  # garbage or unknown types between messages: the reader resyncs byte by byte
+    end = int(allo[-1] + alll[-1])
+    tail = bytes(data[end:n])
+    if any(tail[i] == log.HEAD1 and tail[i + 1] == log.HEAD2 and tail[i + 2] in fmts
+           and end + i + fmts[tail[i + 2]].len <= n for i in range(len(tail) - 2)):
+        return None  # a whole message hiding in the trailing bytes would still be read
+    if any(fmts[t].columns[:1] == ["TimeMS"] for t in types):
+        return None  # the msec rule depends on the running clock: leave it to pymavlink
+
+    def body(t):
+        oo, fmt = offs[t], fmts[t]
+        if _rs is not None:
+            raw = _rs.gather(data, np.ascontiguousarray(oo), 3, fmt.len - 3)
+        else:
+            raw = np.frombuffer(data, np.uint8)[oo[:, None] + 3 + np.arange(fmt.len - 3)].tobytes()
+        names, forms, at = [], [], 0
+        import struct as st
+
+        for i, code in enumerate(re.findall(r"\d*[a-zA-Z]", fmt.msg_struct.lstrip("<"))):
+            names.append(f"c{i}")
+            forms.append(_DF_DTYPE.get(code, f"S{st.calcsize('<' + code)}"))
+            at += st.calcsize("<" + code)
+        if at != fmt.len - 3:
+            return None
+        return np.frombuffer(raw, np.dtype({"names": names, "formats": forms}))
+
+    rows = {}
+    for t in types:
+        r = body(t)
+        if r is None:
+            return None
+        rows[t] = r
+    # replay: layout messages + first message of each (type, instance) through pymavlink, in file order
+    control = [t for t in types if fmts[t].name in ("FMT", "FMTU", "UNIT", "MULT")]
+    final_inst = {t: fmts[t].instance_field for t in types}
+    firsts = set()
+    for t in types:
+        firsts.add(int(offs[t][0]))
+        f = fmts[t]
+        if f.instance_field is not None:
+            j = f.colhash[f.instance_field]
+            if f.format[j] not in "bBhHiIM":
+                return None
+            _, first = np.unique(rows[t][f"c{j}"], return_index=True)
+            firsts.update(int(x) for x in offs[t][first])
+    entries, order = {}, []
+    clk_start = log.clock.timestamp
+    for ofs in sorted(firsts | {int(x) for t in control for x in offs[t]}):
+        log.offset = ofs
+        log.remaining = n - ofs
+        m = log._parse_next()
+        if m is None or int(ofs) not in firsts:
+            continue
+        fmt = m.fmt
+        if fmt.instance_field != final_inst.get(fmt.type, fmt.instance_field):
+            return None
+        key = fmt.name
+        inst = getattr(m, fmt.instance_field) if fmt.instance_field else 0
+        key = key if inst == 0 else f"{key}[{inst}]"
+        if key in entries:
+            continue
+        skip = ("TimeUS", "TimeMS", fmt.instance_field)
+        idx = [i for i, c in enumerate(fmt.format) if c in _DF_NUM and fmt.columns[i] not in skip]
+        mult = np.array([fmt.msg_mults[i] or 1.0 for i in idx])
+        specs = [(fmt.columns[i], _DF_UNITS.get(u := fmt.get_unit(fmt.columns[i]), u)) for i in idx]
+        entries[key] = (fmt.type, inst, idx, specs, mult)
+        order.append((ofs, key))
+    # times: TimeUS-first types from their own column; the rest take the previous message's time
+    tb, ts = log.clock.timebase, {}
+    for t in types:
+        if fmts[t].columns[:1] == ["TimeUS"]:
+            ts[t] = tb + rows[t]["c0"].astype(np.float64) * 0.000001
+    prev_cache: dict[int, float] = {}
+
+    def prev_time(ofs: int) -> float:
+        best_t, best_o = None, -1
+        for t in types:
+            k = int(np.searchsorted(offs[t], ofs)) - 1
+            if k >= 0 and offs[t][k] > best_o:
+                best_t, best_o = t, int(offs[t][k])
+        if best_t is None:
+            return clk_start
+        if best_t in ts:
+            return float(ts[best_t][int(np.searchsorted(offs[best_t], best_o))])
+        if best_o not in prev_cache:
+            prev_cache[best_o] = prev_time(best_o)
+        return prev_cache[best_o]
+
+    for t in types:
+        if t not in ts:
+            ts[t] = np.array([prev_time(int(x)) for x in offs[t]], np.float64)
+    out = []
+    for _ofs, key in sorted(order):
+        t, inst, idx, specs, mult = entries[key]
+        if not idx:
+            continue
+        f = fmts[t]
+        sel = slice(None)
+        if f.instance_field is not None:
+            sel = rows[t][f"c{f.colhash[f.instance_field]}"] == inst
+        t_ns = np.rint(ts[t][sel] * 1e9).astype(np.int64)
+        for (col, unit), i, mu in zip(specs, idx, mult, strict=True):
+            out.append(Channel(f"{key}.{col}", unit, t_ns, rows[t][f"c{i}"][sel].astype(np.float64) * mu))
+    return out
 
 
 def _df_read(log, chunk_rows: int) -> Iterator[Channel]:
