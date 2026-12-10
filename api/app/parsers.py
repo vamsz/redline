@@ -1059,20 +1059,106 @@ def _ros_flat(m, path: str, t_ns: int, acc: "_Acc", quats: set[str]):
             acc.add(p, next((u for k, u in ROS_UNITS if k in p), ""), t_ns, int(v) if isinstance(v, bool) else v)
 
 
+class _RosAcc:
+    """_ros_flat's channels, built a batch of one topic's messages at a time: the field plan (which paths are
+    numbers, nested messages, small arrays, times) is fixed per message type, so each leaf is pulled for the whole
+    batch with one attrgetter pass. Array sizes, bool rules, units and first-seen channel order stay _ros_flat's."""
+
+    def __init__(self):
+        self.plans: dict[tuple[type, str], list] = {}
+        self.data: dict[str, list] = {}  # name -> [unit, first (gi, leaf, elem), [(gi, t, v) chunks]]
+
+    def _plan(self, m, path: str, quats: set[str]) -> list:
+        key = (type(m), path)
+        if key not in self.plans:
+            leaves: list = []
+
+            def walk(x, p: str, attr: str):
+                kind = x.__msgtype__
+                if kind in ("builtin_interfaces/msg/Time", "builtin_interfaces/msg/Duration"):
+                    leaves.append(("time", p, attr))
+                    return
+                if kind == "geometry_msgs/msg/Quaternion":
+                    leaves.append(("quat", p, attr))
+                names = _ROS_FIELDS.get(type(x))
+                if names is None:
+                    names = _ROS_FIELDS[type(x)] = [f.name for f in dataclasses.fields(x) if not (
+                        f.name.isupper() or f.name.startswith("__") or f.name == "header")]
+                for n in names:
+                    v, q, a = getattr(x, n), f"{p}.{n}", f"{attr}.{n}" if attr else n
+                    if hasattr(v, "__msgtype__"):
+                        walk(v, q, a)
+                    elif isinstance(v, np.ndarray):
+                        if v.dtype.kind in "iuf":  # bool arrays: _Acc drops bools
+                            leaves.append(("array", q, a))
+                    elif isinstance(v, bool | int | float):
+                        leaves.append(("scalar", q, a))
+
+            walk(m, path, "")
+            self.plans[key] = leaves
+        return self.plans[key]
+
+    def _add(self, name: str, unit: str, first: tuple, gi, t, v):
+        e = self.data.setdefault(name, [unit, first, []])
+        e[1] = min(e[1], first)
+        e[2].append((gi, t, v))
+
+    def flush(self, topic: str, gis: list, ts: list, msgs: list, quats: set[str]):
+        import operator
+
+        gi, t = np.asarray(gis, np.int64), np.asarray(ts, np.int64)
+        for pos, (kind, p, attr) in enumerate(self._plan(msgs[0], topic, quats)):
+            get = operator.attrgetter(attr) if attr else (lambda x: x)
+            if kind == "quat":
+                quats.add(p)
+            elif kind == "time":
+                vals = np.array([x.sec + x.nanosec * 1e-9 for x in map(get, msgs)], np.float64)
+                self._add(p, "s", (int(gi[0]), pos, 0), gi, t, vals)
+            elif kind == "scalar":
+                unit = next((u for k, u in ROS_UNITS if k in p), "")
+                self._add(p, unit, (int(gi[0]), pos, 0), gi, t, np.array([float(x) for x in map(get, msgs)]))
+            else:  # small numeric arrays (3x3 covariances, short vectors): one channel per element
+                arrs = list(map(get, msgs))
+                sizes = np.array([a.size for a in arrs])
+                ok = sizes <= 9
+                for i in range(int(sizes[ok].max(initial=0))):
+                    sel = np.flatnonzero(ok & (sizes > i))
+                    vals = np.array([float(arrs[j].flat[i]) for j in sel], np.float64)
+                    self._add(f"{p}[{i}]", "", (int(gi[sel[0]]), pos, i), gi[sel], t[sel], vals)
+
+    def channels(self) -> Iterator[Channel]:
+        for name, (unit, _first, chunks) in sorted(self.data.items(), key=lambda kv: kv[1][1]):
+            gi = np.concatenate([c[0] for c in chunks])
+            t = np.concatenate([c[1] for c in chunks])
+            v = np.concatenate([c[2] for c in chunks])
+            if len(chunks) > 1 and (np.diff(gi) < 0).any():  # same topic from two connections: message order
+                o = np.argsort(gi, kind="stable")
+                t, v = t[o], v[o]
+            yield Channel(name, unit, t, v)
+
+
 def parse_ros2(path: str) -> Iterator[Channel]:
     """ROS 2 bag, MCAP or SQLite3 (single file). Message types come from the bag's own schemas (custom ones too)
     or the built-in ROS 2 set. Time = header.stamp (sensor time) when the message has one, else the record time.
     Quaternions also get roll/pitch/yaw in degrees beside the raw x/y/z/w."""
     from rosbags.highlevel import AnyReader
 
-    acc, quats = _Acc(), set()
+    quats: set[str] = set()
+    acc = _RosAcc()
     with AnyReader([Path(path)]) as r:
         conns = [c for c in r.connections if c.msgtype not in ROS_BLOBS and c.msgtype in r.typestore.fielddefs]
-        for c, t, raw in r.messages(connections=conns) if conns else ():  # [] would mean "every topic"
+        batches: dict[int, tuple] = {}
+        for gi, (c, t, raw) in enumerate(r.messages(connections=conns) if conns else ()):  # [] = every topic
             m = r.deserialize(raw, c.msgtype)
             s = getattr(getattr(m, "header", None), "stamp", None)
-            ts = s.sec * 1_000_000_000 + s.nanosec if s is not None and s.sec > 0 else t
-            _ros_flat(m, c.topic, ts, acc, quats)
+            b = batches.setdefault(c.id, (c.topic, [], [], []))
+            b[1].append(gi)
+            b[2].append(s.sec * 1_000_000_000 + s.nanosec if s is not None and s.sec > 0 else t)
+            b[3].append(m)
+            if len(b[3]) >= 20_000:  # bounded memory: flatten this topic's batch
+                acc.flush(*batches.pop(c.id), quats)
+        for b in batches.values():
+            acc.flush(*b, quats)
     chans = {c.name: c for c in acc.channels()}
     yield from chans.values()
     for q in sorted(quats):

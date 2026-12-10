@@ -2,6 +2,11 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-10 (10) — ROS 2 bags 3x
+- Decoding (rosbags) was ~15 %; our per-message field walk ~80 %. Now a field plan per message type and one
+  attrgetter pass per field over 20k-message batches (`_RosAcc`). Real bags 0.81 -> 0.27 s; test: identical to
+  the per-message walk on MCAP + SQLite3 (names/order, units, times, values). Rust not needed here.
+
 ## 2026-12-10 (9) — ArduPilot DataFlash vectorised: 17x
 - `_df_fast`: message bodies gathered per type (Rust gather / numpy) and decoded in one go; times with the GPS-µs
   clock's float operations. Scale factors / units / instance keys taken by replaying, through pymavlink, only the
