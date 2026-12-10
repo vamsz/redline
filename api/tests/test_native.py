@@ -72,3 +72,27 @@ def test_tlog_rust_and_pymavlink_paths_decode_every_frame(name, monkeypatch):
         for c in got:
             _u, t, v = ref[c.name]
             assert np.array_equal(c.t_ns, t) and np.array_equal(c.v, v, equal_nan=True), c.name
+
+
+def test_candump_frames_same_as_python_can(monkeypatch):
+    """Every data frame python-can reads from a real truck's candump log, field for field; decoded channels equal."""
+    import can
+
+    from app import parsers
+
+    path, dbc = str(REAL / "kenworth_t660_drive.log"), str(REAL / "j1939_demo.dbc")
+    with can.LogReader(path) as r:
+        ref = [(m.timestamp, m.arbitration_id, m.is_extended_id, bytes(m.data)) for m in r
+               if not (m.is_error_frame or m.is_remote_frame)]
+    with parsers._can_frames(path, can) as frames:
+        got = [(t, i, e, bytes(d)) for t, i, e, d in frames]
+    assert got == ref and len(got) > 100_000
+    fast = list(parsers.parse_can(path, dbc))
+    monkeypatch.setattr(share, "_rs", None)
+    from app import ulogfast
+
+    monkeypatch.setattr(ulogfast, "_rs", None)
+    slow = list(parsers.parse_can(path, dbc))
+    assert [(c.name, c.unit) for c in fast] == [(c.name, c.unit) for c in slow]
+    for a, b in zip(fast, slow, strict=True):
+        assert np.array_equal(a.t_ns, b.t_ns) and np.array_equal(a.v, b.v, equal_nan=True), a.name

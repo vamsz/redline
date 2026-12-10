@@ -2,6 +2,11 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-10 (11) — CAN candump reader in Rust: 3.3x
+- python-can's line reader was 2/3 of a CAN import. `candump_frames` parses lines exactly as python-can does
+  (odd hex digit, FD flags, R/T column, error/remote frames); unusual number formats / control chars / bad lines
+  -> python-can. 7.1 MB real truck log 0.74 -> 0.22 s; test: same frames field for field, same channels.
+
 ## 2026-12-10 (10) — ROS 2 bags 3x
 - Decoding (rosbags) was ~15 %; our per-message field walk ~80 %. Now a field plan per message type and one
   attrgetter pass per field over 20k-message batches (`_RosAcc`). Real bags 0.81 -> 0.27 s; test: identical to

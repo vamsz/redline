@@ -3,6 +3,8 @@
 //! - Shared CSV export (api/app/share.py): rows byte-identical to Python's f"{t:.9f}" / repr(v) text.
 //! - MAVLink .tlog (api/app/parsers.py): clean files decoded with pymavlink's own message tables; anything pymavlink
 //!   would have to repair (bad CRC, unknown id, signing, garbage) returns None and Python falls back to pymavlink.
+//! - candump -l .log (api/app/parsers.py): lines parsed as python-can's reader does; anything it would read
+//!   differently (or reject) returns None and python-can reads the file.
 use pyo3::buffer::PyBuffer;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -292,8 +294,95 @@ fn tlog_decode<'py>(py: Python<'py>, buf: PyBuffer<u8>, v1: Defs, v2: Defs) -> P
     Ok(Some(chans.iter().map(|c| (c.key.0, c.key.1, c.key.2, le_bytes(py, &c.t), f64_bytes(py, &c.v))).collect()))
 }
 
+fn hexval(c: u8) -> Option<u8> {
+    (c as char).to_digit(16).map(|d| d as u8)
+}
+
+struct Frames {
+    t: Vec<f64>,
+    id: Vec<i64>,
+    ext: Vec<u8>,
+    data: Vec<u8>,
+    end: Vec<i64>,
+}
+
+/// python-can's CanutilsLogReader, for the lines it reads unambiguously: "(ts) chan id#data [R|T]".
+/// Error frames (CAN_ERR_FLAG + bus error) and remote frames are left out: REDline's decoder skips them.
+fn candump(b: &[u8]) -> Option<Frames> {
+    let mut f = Frames { t: Vec::new(), id: Vec::new(), ext: Vec::new(), data: Vec::new(), end: Vec::new() };
+    if b.iter().any(|&c| (c < 0x20 && !matches!(c, b'\t' | b'\n' | b'\r' | b' ')) || c >= 0x80) {
+        return None; // other whitespace / non-ASCII: Python's str.split rules differ
+    }
+    for line in b.split(|&c| c == b'\n') {
+        let line = line.strip_suffix(b"\r").unwrap_or(line);
+        if line.contains(&b'\r') {
+            return None; // a lone CR is a line break for Python's text reader
+        }
+        let s = std::str::from_utf8(line).ok()?.trim_matches(|c: char| c.is_ascii_whitespace());
+        if s.is_empty() {
+            continue;
+        }
+        let tok: Vec<&str> = s.split_ascii_whitespace().collect();
+        let sb = s.as_bytes();
+        let rx_col = sb.len() >= 2 && sb[sb.len() - 2] == b' ' && matches!(sb[sb.len() - 1], b'r' | b'R' | b't' | b'T');
+        if tok.len() != if rx_col { 4 } else { 3 } {
+            return None;
+        }
+        let ts = tok[0].strip_prefix('(')?.strip_suffix(')')?;
+        if !ts.bytes().all(|c| c.is_ascii_digit() || c == b'.') || ts.is_empty() {
+            return None; // Python's float() also takes exponents, "inf", "_": leave those to it
+        }
+        let t: f64 = ts.parse().ok()?;
+        let (id_s, data) = tok[2].split_once('#')?;
+        if id_s.is_empty() || !id_s.bytes().all(|c| c.is_ascii_hexdigit()) {
+            return None;
+        }
+        let can_id = u64::from_str_radix(id_s, 16).ok()?;
+        let mut data = data.as_bytes();
+        if data.first() == Some(&b'#') {
+            if !data.get(1)?.is_ascii_digit() {
+                return None; // FD flags: python-can reads int(data[1])
+            }
+            data = &data[2..];
+        }
+        if matches!(data.first(), Some(b'r' | b'R')) {
+            if data.len() > 1 && !data[1..].iter().all(u8::is_ascii_digit) {
+                return None;
+            }
+            continue; // remote frame
+        }
+        if (can_id & 0x2000_0000) != 0 && (can_id & 0x80) != 0 {
+            continue; // error frame
+        }
+        for pair in data.chunks(2) {
+            let mut v = 0u8;
+            for &c in pair {
+                v = v * 16 + hexval(c)?; // an odd last digit is one byte, as int("C", 16)
+            }
+            f.data.push(v);
+        }
+        f.t.push(t);
+        f.id.push((can_id & 0x1FFF_FFFF) as i64);
+        f.ext.push((id_s.len() > 3) as u8);
+        f.end.push(f.data.len() as i64);
+    }
+    Some(f)
+}
+
+type CandumpOut<'py> = (Bound<'py, PyBytes>, Bound<'py, PyBytes>, Bound<'py, PyBytes>, Bound<'py, PyBytes>,
+                        Bound<'py, PyBytes>);
+
+#[pyfunction]
+fn candump_frames<'py>(py: Python<'py>, buf: PyBuffer<u8>) -> PyResult<Option<CandumpOut<'py>>> {
+    let b = view(&buf)?;
+    let Some(f) = py.allow_threads(|| candump(b)) else { return Ok(None) };
+    Ok(Some((f64_bytes(py, &f.t), le_bytes(py, &f.id), PyBytes::new(py, &f.ext), PyBytes::new(py, &f.data),
+             le_bytes(py, &f.end))))
+}
+
 #[pymodule]
 fn redline_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(candump_frames, m)?)?;
     m.add_function(wrap_pyfunction!(tlog_decode, m)?)?;
     m.add_function(wrap_pyfunction!(ulog_walk, m)?)?;
     m.add_function(wrap_pyfunction!(gather, m)?)?;

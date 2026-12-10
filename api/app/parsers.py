@@ -1204,26 +1204,23 @@ def parse_can_stream(path: str, dbc_path: str | None, chunk_frames: int = 200_00
     by_pgn = {j1939_pgn(m.frame_id): m for m in db.messages if m.is_extended_frame}
     first_sa: dict[str, int] = {}
     decoded = 0
-    with can.LogReader(path) as frames:
-        for frame in frames:
-            if frame.is_error_frame or frame.is_remote_frame:
-                continue
-            fid = frame.arbitration_id
+    with _can_frames(path, can) as frames:
+        for ts, fid, ext, data in frames:
             # exact ID first; J1939 DBCs (SAE/CSS) define a PGN and must match any priority / source address
-            msg = by_id.get(fid) or (by_pgn.get(j1939_pgn(fid)) if frame.is_extended_id else None)
+            msg = by_id.get(fid) or (by_pgn.get(j1939_pgn(fid)) if ext else None)
             if msg is None:
                 continue
             try:
-                raw = msg.decode(frame.data, decode_choices=False, scaling=False)
+                raw = msg.decode(data, decode_choices=False, scaling=False)
             except (ValueError, cantools.database.DecodeError):
                 continue  # wrong length / malformed
-            j1939 = frame.is_extended_id and fid not in by_id
+            j1939 = ext and fid not in by_id
             name = msg.name
             if j1939:  # same PGN from a second ECU → its own channels
                 sa = fid & 0xFF
                 if first_sa.setdefault(msg.name, sa) != sa:
                     name = f"{msg.name}_sa{sa}"
-            t_ns = round(frame.timestamp * 1e9)
+            t_ns = round(ts * 1e9)
             for sig_name, r in raw.items():
                 sig = msg.get_signal_by_name(sig_name)
                 if j1939 and sig.length >= 8 and r >= 0xFE << (sig.length - 8):
@@ -1236,6 +1233,36 @@ def parse_can_stream(path: str, dbc_path: str | None, chunk_frames: int = 200_00
                 decoded = 0
     if acc.data:
         yield from acc.channels()
+
+
+class _can_frames:
+    """(timestamp, id, extended, data) of each data frame (error and remote frames dropped). candump -l text is
+    parsed by redline_native exactly as python-can reads it (the reader was 2/3 of a CAN import); anything else, or
+    a line python-can would read differently, goes through python-can."""
+
+    def __init__(self, path: str, can):
+        self.path, self.can, self.reader = path, can, None
+
+    def __enter__(self):
+        from .ulogfast import _rs
+
+        if _rs is not None and self.path.lower().endswith(".log"):
+            with open(self.path, "rb") as f:
+                got = _rs.candump_frames(f.read())
+            if got is not None:
+                t, ids, ext, data, end = got
+                end = np.frombuffer(end, np.int64).tolist()
+                start = [0, *end[:-1]]
+                return zip(np.frombuffer(t, np.float64).tolist(), np.frombuffer(ids, np.int64).tolist(),
+                           [bool(x) for x in ext], [bytearray(data[a:b]) for a, b in zip(start, end, strict=True)],
+                           strict=True)
+        self.reader = self.can.LogReader(self.path)
+        return ((m.timestamp, m.arbitration_id, m.is_extended_id, m.data) for m in self.reader.__enter__()
+                if not (m.is_error_frame or m.is_remote_frame))
+
+    def __exit__(self, *exc):
+        if self.reader is not None:
+            self.reader.__exit__(*exc)
 
 
 def parse_can(path: str, dbc_path: str | None) -> Iterator[Channel]:
