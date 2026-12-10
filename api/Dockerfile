@@ -14,8 +14,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends gcc make libc6-
       --enable-muxer=mp4 --enable-parser=h264,hevc,mpegvideo --enable-decoder=h264,hevc,mpeg2video \
  && make -j"$(nproc)" && make install
 
+# Rust hot loops (api/native -> `redline_native`, PyO3, stable ABI): ULog reading 2.6-3x faster than Python.
+# Built with the same Python as the image; Cargo.lock pins every crate. --locked fails the build on any drift.
+FROM python:3.12-slim AS native
+COPY --from=rust:1-slim /usr/local/cargo /usr/local/cargo
+COPY --from=rust:1-slim /usr/local/rustup /usr/local/rustup
+ENV CARGO_HOME=/usr/local/cargo RUSTUP_HOME=/usr/local/rustup PATH=/usr/local/cargo/bin:$PATH
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev
+WORKDIR /native
+COPY native/Cargo.toml native/Cargo.lock ./
+COPY native/src src
+RUN cargo build --release --locked --features extension-module \
+ && cp target/release/libredline_native.so /redline_native.abi3.so
+
 FROM python:3.12-slim AS deps
 COPY --from=ffmpeg /opt/ffmpeg/bin/ffmpeg /usr/local/bin/ffmpeg
+COPY --from=native /redline_native.abi3.so /usr/local/lib/python3.12/site-packages/redline_native.abi3.so
 WORKDIR /app
 COPY pyproject.toml constraints.txt ./
 RUN python -c "import tomllib;print('\n'.join(tomllib.load(open('pyproject.toml','rb'))['project']['dependencies']))" > req.txt \

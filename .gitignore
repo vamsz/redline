@@ -16,3 +16,4 @@ web/public/cesium/
 backups/
 testdata/bench/*.ulg
 *.lic
+api/native/target/

@@ -1,0 +1,22 @@
+[package]
+name = "redline_native"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "REDline hot loops in Rust, imported by the API/worker as `redline_native` (Python falls back without it)"
+
+[lib]
+name = "redline_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.23", features = ["abi3-py312"] }
+
+[features]
+extension-module = ["pyo3/extension-module"]  # the importable .so (Dockerfile); off for `cargo test`
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

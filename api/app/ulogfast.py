@@ -4,6 +4,7 @@ pyulog still reads the definitions, info, parameters and logged messages and bui
 the data messages are gathered here: one tight walk records where each message starts, then each topic's payloads
 are joined in one go. Anything pyulog would repair or skip (appended data, corruption, unknown message types,
 data before its subscription, odd sizes, a re-used message id) falls back to plain pyulog, so output never differs.
+The walk and the joins run in Rust (api/native, `redline_native`) when the module is present, else in Python.
 """
 import mmap
 import struct
@@ -11,6 +12,11 @@ from array import array
 
 import numpy as np
 from pyulog import ULog
+
+try:
+    import redline_native as _rs  # api/native: built into the release image
+except ImportError:  # dev checkout without the Rust module: same results, slower
+    _rs = None
 
 
 class _Unusual(Exception):
@@ -47,13 +53,18 @@ class _FastULog(ULog):
 
     def _walk(self, buf, i, message_name_filter_list):
         n, data, other = len(buf), array("q"), array("q")
-        d_add, o_add = data.append, other.append
-        while i + 3 <= n:  # the hot loop: header only
-            if buf[i + 2] == 68:  # 'D'
-                d_add(i)
-            else:
-                o_add(i)
-            i += (buf[i] | buf[i + 1] << 8) + 3
+        if _rs:
+            d, o, i = _rs.ulog_walk(buf, i)
+            data.frombytes(d)
+            other.frombytes(o)
+        else:
+            d_add, o_add = data.append, other.append
+            while i + 3 <= n:  # the hot loop: header only
+                if buf[i + 2] == 68:  # 'D'
+                    d_add(i)
+                else:
+                    o_add(i)
+                i += (buf[i] | buf[i + 1] << 8) + 3
         if i > n:  # last message cut short (log ended mid-write): pyulog drops it too
             (data if data and (not other or data[-1] > other[-1]) else other).pop()
 
@@ -110,7 +121,8 @@ class _FastULog(ULog):
             go, isz = offs[g], sub.dtype.itemsize
             if go[0] < added_at[m] or (size[g] < isz).any() or (size[g] > sub.max_data_size).any():
                 raise _Unusual
-            sub.buffer = b"".join([buf[o + 5:o + 5 + isz] for o in go.tolist()])  # bytes copies: buf may close
+            sub.buffer = (_rs.gather(buf, go, 5, isz) if _rs  # bytes copies: buf may close
+                          else b"".join([buf[o + 5:o + 5 + isz] for o in go.tolist()]))
             if "timestamp" not in sub.dtype.names:
                 raise _Unusual
             t_offs.append(go)
