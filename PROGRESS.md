@@ -2,6 +2,16 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-10 (8) — MAVLink .tlog in Rust: 41x, every frame decoded with its own protocol
+- Parser speeds measured warm (first numbers included imports: Ch10 is 27-104 MB/s, not slow). Slow ones:
+  tlog 1.7, DataFlash 5-6, ROS2 5, CAN 10 MB/s.
+- tlog: Rust decodes clean files with pymavlink's generated tables (CRC-checked; signed frames read unchecked like
+  pymavlink without a key); garbage/unknown ids -> pymavlink fallback. 3.5 MB real log 2.02 -> 0.049 s.
+- Fix: pymavlink locks to v1 or v2 from the first frame. Now each frame uses its own protocol (v1: no extension
+  fields, v2: all). Plane log: 2 MAVLink 2 frames were dropped before; forcing v2 would have added 48k zero
+  "extension" values v1 frames never sent. Test: Rust and fallback == pymavlink decoding each frame (2 real logs).
+- AI benchmark queue was stopped (by the user/app) during Chronos-2: not restarted.
+
 ## 2026-12-10 (7) — Keycloak in production mode
 - `start --http-enabled=true --cache=local` instead of `start-dev` (dev mode relaxes hostname/caching rules).
   Login, API, admin console (loopback) OK; master realm still 404 on the public proxy; e2e journey/share/config pass.

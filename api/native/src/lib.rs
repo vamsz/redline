@@ -1,6 +1,8 @@
 //! Hot loops REDline's Python did one item at a time. Python keeps all logic and a pure-Python fallback for each.
 //! - ULog reader (api/app/ulogfast.py): walk message headers, copy payloads.
 //! - Shared CSV export (api/app/share.py): rows byte-identical to Python's f"{t:.9f}" / repr(v) text.
+//! - MAVLink .tlog (api/app/parsers.py): clean files decoded with pymavlink's own message tables; anything pymavlink
+//!   would have to repair (bad CRC, unknown id, signing, garbage) returns None and Python falls back to pymavlink.
 use pyo3::buffer::PyBuffer;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -177,8 +179,122 @@ fn csv_rows<'py>(py: Python<'py>, t: PyBuffer<f64>, v: PyBuffer<f64>, mid: &[u8]
     Ok(PyBytes::new(py, &out))
 }
 
+fn x25(data: &[u8], crc_extra: u8) -> u16 {
+    let mut crc: u16 = 0xFFFF;
+    for &b in data.iter().chain(std::iter::once(&crc_extra)) {
+        let mut tmp = b ^ (crc & 0xFF) as u8;
+        tmp ^= tmp << 4;
+        crc = (crc >> 8) ^ ((tmp as u16) << 8) ^ ((tmp as u16) << 3) ^ ((tmp as u16) >> 4);
+    }
+    crc
+}
+
+/// One message type as pymavlink decodes it: CRC extra, payload size, and its numeric scalar fields in pymavlink's
+/// field order as (payload offset, struct code b/B/h/H/i/I/q/Q/f/d, channel number within the message).
+type MsgDef = (u8, usize, Vec<(usize, u8, usize)>);
+type Defs = std::collections::HashMap<u32, MsgDef>;
+
+fn field(p: &[u8], off: usize, code: u8) -> f64 {
+    let b = |n: usize| -> [u8; 8] {
+        let mut a = [0u8; 8];
+        a[..n].copy_from_slice(&p[off..off + n]);
+        a
+    };
+    match code {
+        b'b' => p[off] as i8 as f64,
+        b'B' => p[off] as f64,
+        b'h' => i16::from_le_bytes(b(2)[..2].try_into().unwrap()) as f64,
+        b'H' => u16::from_le_bytes(b(2)[..2].try_into().unwrap()) as f64,
+        b'i' => i32::from_le_bytes(b(4)[..4].try_into().unwrap()) as f64,
+        b'I' => u32::from_le_bytes(b(4)[..4].try_into().unwrap()) as f64,
+        b'q' => i64::from_le_bytes(b(8)) as f64,
+        b'Q' => u64::from_le_bytes(b(8)) as f64,
+        b'f' => f32::from_le_bytes(b(4)[..4].try_into().unwrap()) as f64,
+        _ => f64::from_le_bytes(b(8)), // 'd'
+    }
+}
+
+struct Chan {
+    key: (u8, u32, usize), // system id, message id, channel number
+    t: Vec<i64>,
+    v: Vec<f64>,
+}
+
+/// Decode a clean tlog ([8-byte big-endian µs][MAVLink frame] ...), each frame with its own protocol's layout:
+/// MAVLink 1 frames carry no extension fields (v1 defs), MAVLink 2 frames do (v2 defs; trimmed zeros restored).
+/// Channels in first-seen order. None = not clean: Python uses pymavlink, which can resync garbage.
+fn tlog(b: &[u8], v1: &Defs, v2: &Defs) -> Option<Vec<Chan>> {
+    let (mut chans, mut index) = (Vec::<Chan>::new(), std::collections::HashMap::<(u8, u32, usize), usize>::new());
+    let (mut pos, mut payload) = (0usize, Vec::new());
+    while pos + 8 < b.len() {
+        let tusec = u64::from_be_bytes(b[pos..pos + 8].try_into().unwrap());
+        let f = &b[pos + 8..];
+        let (hdr, sys, msgid, plen, total, defs) = match f[0] {
+            0xFE => {
+                if f.len() < 6 {
+                    break; // truncated last record: pymavlink stops there too
+                }
+                (6usize, f[3], f[5] as u32, f[1] as usize, f[1] as usize + 8, v1)
+            }
+            0xFD => {
+                if f.len() < 10 {
+                    break;
+                }
+                if f[2] & !1 != 0 {
+                    return None; // unknown incompat flags
+                }
+                // signed (flag 1): 13-byte signature after the CRC; pymavlink without a key reads it unchecked
+                let sig = if f[2] & 1 != 0 { 13 } else { 0 };
+                (10, f[5], u32::from_le_bytes([f[7], f[8], f[9], 0]), f[1] as usize, f[1] as usize + 12 + sig, v2)
+            }
+            _ => return None,
+        };
+        if f.len() < total {
+            break;
+        }
+        let (crc_extra, size, fields) = defs.get(&msgid)?;
+        if x25(&f[1..hdr + plen], *crc_extra) != u16::from_le_bytes([f[hdr + plen], f[hdr + plen + 1]]) {
+            return None;
+        }
+        payload.clear();
+        payload.extend_from_slice(&f[hdr..hdr + plen.min(*size)]);
+        payload.resize(*size, 0); // pymavlink zero-pads short (MAVLink 2 trimmed) payloads, cuts long ones
+        let t_ns = ((tusec as f64) * 1.0e-6 * 1e9).round_ties_even() as i64; // = round(tusec * 1e-6 * 1e9)
+        for &(off, code, fid) in fields {
+            let k = *index.entry((sys, msgid, fid)).or_insert_with(|| {
+                chans.push(Chan { key: (sys, msgid, fid), t: Vec::new(), v: Vec::new() });
+                chans.len() - 1
+            });
+            chans[k].t.push(t_ns);
+            chans[k].v.push(field(&payload, off, code));
+        }
+        pos += 8 + total;
+    }
+    Some(chans)
+}
+
+fn f64_bytes<'py>(py: Python<'py>, v: &[f64]) -> Bound<'py, PyBytes> {
+    PyBytes::new_with(py, v.len() * 8, |out| {
+        for (k, x) in v.iter().enumerate() {
+            out[k * 8..k * 8 + 8].copy_from_slice(&x.to_le_bytes());
+        }
+        Ok(())
+    })
+    .expect("allocation")
+}
+
+type TlogOut<'py> = Vec<(u8, u32, usize, Bound<'py, PyBytes>, Bound<'py, PyBytes>)>;
+
+#[pyfunction]
+fn tlog_decode<'py>(py: Python<'py>, buf: PyBuffer<u8>, v1: Defs, v2: Defs) -> PyResult<Option<TlogOut<'py>>> {
+    let b = view(&buf)?;
+    let Some(chans) = py.allow_threads(|| tlog(b, &v1, &v2)) else { return Ok(None) };
+    Ok(Some(chans.iter().map(|c| (c.key.0, c.key.1, c.key.2, le_bytes(py, &c.t), f64_bytes(py, &c.v))).collect()))
+}
+
 #[pymodule]
 fn redline_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(tlog_decode, m)?)?;
     m.add_function(wrap_pyfunction!(ulog_walk, m)?)?;
     m.add_function(wrap_pyfunction!(gather, m)?)?;
     m.add_function(wrap_pyfunction!(csv_rows, m)?)?;

@@ -3,6 +3,8 @@
 import csv
 import dataclasses
 import itertools
+import mmap
+import os
 import re
 from collections.abc import Iterator
 from datetime import datetime
@@ -793,9 +795,18 @@ def _ulog_meta(log) -> dict:
 
 
 def parse_tlog(path: str) -> Iterator[Channel]:
-    """MAVLink .tlog (QGC/MAVProxy): wall-clock µs per packet. Channel = MESSAGE.field (sysN. prefix if not sys 1)."""
+    """MAVLink .tlog (QGC/MAVProxy): wall-clock µs per packet. Channel = MESSAGE.field (sysN. prefix if not sys 1).
+    Each frame is decoded with its own protocol: MAVLink 1 frames carry no extension fields, MAVLink 2 frames do.
+    (pymavlink alone picks one protocol from the first frame: a log that starts in v1 and switches lost every v2
+    frame.) Clean files decode in Rust; anything needing repair goes through pymavlink's resyncing reader."""
     from pymavlink import mavutil
 
+    if (fast := _tlog_fast(path, mavutil)) is not None:
+        return fast
+    if "MAVLINK20" not in os.environ:  # the MAVLink 2 module reads both protocols; pymavlink would switch anyway
+        os.environ["MAVLINK20"] = "1"
+        mavutil.set_dialect(mavutil.current_dialect)
+    v1_fields = _mav_tables(mavutil)[2]
     log, acc = mavutil.mavlink_connection(path, robust_parsing=True), _Acc()
     try:
         while (m := log.recv_match()) is not None:
@@ -805,11 +816,70 @@ def parse_tlog(path: str) -> Iterator[Channel]:
             prefix = "" if m.get_srcSystem() == 1 else f"sys{m.get_srcSystem()}."
             t_ns = round(m._timestamp * 1e9)
             units = getattr(m, "fieldunits_by_name", {})
-            for field in m.get_fieldnames():
+            fields = m.get_fieldnames()
+            if m.get_msgbuf()[0] == 0xFE:  # MAVLink 1 frame: extension fields were not sent (they read as 0)
+                fields = fields[:v1_fields.get(m.get_msgId(), len(fields))]
+            for field in fields:
                 acc.add(f"{prefix}{kind}.{field}", units.get(field) or "", t_ns, getattr(m, field))
     finally:
         log.close()  # pymavlink keeps the file open otherwise (leaks an fd; blocks temp cleanup on Windows)
     return acc.channels()
+
+
+_MAV: dict[str, tuple] = {}
+
+
+def _mav_tables(mavutil) -> tuple[dict, dict, dict, dict]:
+    """From pymavlink's generated dialect modules: Rust layouts for MAVLink 1 and 2 frames (per msgid: crc_extra,
+    payload size, numeric scalar fields as (offset, struct code, channel number)), v1 field counts (v1 fields are a
+    prefix of v2's), and per msgid (name, [(field, unit)]) for the channel numbers, in pymavlink's field order."""
+    dialect = mavutil.current_dialect
+    if dialect not in _MAV:
+        import importlib
+        import struct as st
+
+        mods = [importlib.import_module(f"pymavlink.dialects.{v}.{dialect}") for v in ("v10", "v20")]
+        names, layouts = {}, ({}, {})
+        for msgid, cls in mods[1].mavlink_map.items():
+            numeric = [f for f, t in zip(cls.fieldnames, cls.fieldtypes, strict=True)
+                       if t in ("int8_t", "uint8_t", "int16_t", "uint16_t", "int32_t", "uint32_t", "int64_t",
+                                "uint64_t", "float", "double", "uint8_t_mavlink_version")]
+            names[msgid] = (cls.msgname, [(f, getattr(cls, "fieldunits_by_name", {}).get(f) or "") for f in numeric])
+        for mod, out in zip(mods, layouts, strict=True):
+            for msgid, cls in mod.mavlink_map.items():
+                items = re.findall(r"(\d*)([a-zA-Z])", cls.unpacker.format.lstrip("<"))
+                off, where = 0, {}
+                for fname, (count, code), alen in zip(cls.ordered_fieldnames, items, cls.array_lengths, strict=True):
+                    if not alen and code in "bBhHiIqQfd":  # arrays (lists) and chars (text) are not samples
+                        where[fname] = (off, ord(code))
+                    off += int(count or 1) * st.calcsize("<" + code)
+                chans = [f for f, _u in names[msgid][1]]
+                out[msgid] = (cls.crc_extra, cls.unpacker.size,
+                              [(*where[f], chans.index(f)) for f in cls.fieldnames if f in where and f in chans])
+        v1_fields = {k: len(c.fieldnames) for k, c in mods[0].mavlink_map.items()}
+        _MAV[dialect] = (*layouts, v1_fields, names)
+    return _MAV[dialect]
+
+
+def _tlog_fast(path: str, mavutil) -> list[Channel] | None:
+    """parse_tlog's result for a clean tlog, decoded by redline_native; None when Rust is absent or the file has
+    anything pymavlink would have to resync (bad CRC, unknown message, signing, garbage between frames)."""
+    from .ulogfast import _rs
+
+    if _rs is None:
+        return None
+    v1, v2, _n, names = _mav_tables(mavutil)
+    with open(path, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as buf:
+        chans = _rs.tlog_decode(buf, v1, v2)
+    if chans is None:
+        return None
+    out = []
+    for sys_id, msgid, fid, t, v in chans:
+        kind, (field, unit) = names[msgid][0], names[msgid][1][fid]
+        prefix = "" if sys_id == 1 else f"sys{sys_id}."
+        out.append(Channel(f"{prefix}{kind}.{field}", unit, np.frombuffer(t, np.int64).copy(),
+                           np.frombuffer(v, np.float64).copy()))
+    return out
 
 
 # ROS 2 bags (.mcap / .db3): every numeric field of every message → "<topic>.<field.path>"

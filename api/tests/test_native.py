@@ -25,3 +25,50 @@ def test_csv_rows_byte_identical_to_python_on_a_real_flight():
             want = "".join(f"{share._num(f'{a:.9f}')}{mid}{share._num(repr(b))}\r\n"
                            for a, b in zip(t.tolist(), v.tolist(), strict=True)).encode()
             assert share._rs.csv_rows(t, v, mid.encode()) == want, f"{d.name}.{name}"
+
+
+def _tlog_reference(path: str) -> dict:
+    """Independent reference: pymavlink's own decoder per frame, MAVLink 1 frames with the v1 module (no extension
+    fields), MAVLink 2 frames with the v2 module. {name: (unit, [t_ns], [v])} in first-seen order."""
+    from pymavlink.dialects.v10 import all as v10
+    from pymavlink.dialects.v20 import all as v20
+
+    b, pos, out = pathlib.Path(path).read_bytes(), 0, {}
+    dec = {0xFE: v10.MAVLink(None), 0xFD: v20.MAVLink(None)}
+    while pos + 8 < len(b):
+        tusec, f = int.from_bytes(b[pos:pos + 8], "big"), b[pos + 8:]
+        total = f[1] + (8 if f[0] == 0xFE else 12 + (13 if f[2] & 1 else 0))  # signed: 13-byte signature
+        if len(f) < total:
+            break
+        m = dec[f[0]].decode(bytearray(f[:total]))
+        prefix = "" if m.get_srcSystem() == 1 else f"sys{m.get_srcSystem()}."
+        for field in m.get_fieldnames():
+            v = getattr(m, field)
+            if isinstance(v, int | float) and not isinstance(v, bool):
+                unit, ts, vs = out.setdefault(f"{prefix}{m.get_type()}.{field}",
+                                              (m.fieldunits_by_name.get(field) or "", [], []))
+                ts.append(round(tusec * 1.0e-6 * 1e9))
+                vs.append(float(v))
+        pos += 8 + total
+    return out
+
+
+@pytest.mark.parametrize("name", ["ardupilot_plane_20170710.tlog", "ardusub_bench.tlog"])
+def test_tlog_rust_and_pymavlink_paths_decode_every_frame(name, monkeypatch):
+    """The plane log switches from MAVLink 1 to 2 mid-flight: every frame must arrive, decoded with its protocol."""
+    from pymavlink import mavutil
+
+    from app import parsers
+
+    path = str(REAL / name)
+    ref = _tlog_reference(path)
+    with monkeypatch.context() as m:
+        m.setattr(parsers, "_tlog_fast", lambda *a: None)
+        slow = list(parsers.parse_tlog(path))
+    fast = parsers._tlog_fast(path, mavutil)
+    assert fast is not None, "a clean real tlog must take the Rust path"
+    for got in (slow, fast):
+        assert [(c.name, c.unit) for c in got] == [(k, u) for k, (u, _t, _v) in ref.items()]
+        for c in got:
+            _u, t, v = ref[c.name]
+            assert np.array_equal(c.t_ns, t) and np.array_equal(c.v, v, equal_nan=True), c.name
