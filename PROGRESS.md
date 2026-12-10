@@ -6,6 +6,8 @@
 - `start --http-enabled=true --cache=local` instead of `start-dev` (dev mode relaxes hostname/caching rules).
   Login, API, admin console (loopback) OK; master realm still 404 on the public proxy; e2e journey/share/config pass.
   Memory unchanged (~600 MB): the gain is safety. Browser plot typed arrays skipped (<1 ms per 20-channel plot).
+- Index granularity 1024 vs 8192 measured on 5 M real samples: zoomed-in plots read 2.5-8x fewer rows but take the
+  same 23-31 ms (fixed per-query cost dominates); +7 % disk. 625 M-sample rewrite not worth it -> not migrated.
 
 ## 2026-12-10 (6) — Health scan 18.6 -> ~12-15 s per import
 - Scan bulk read: 2-byte channel index per row via ClickHouse `transform` (hash lookup; `indexOf` scanned the list
