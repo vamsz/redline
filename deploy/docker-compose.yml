@@ -38,6 +38,8 @@ services:
       KC_HOSTNAME_ADMIN: http://localhost:8080  # admin console stays off the public origin
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
+      # default heap is 70 % of the machine's RAM; a few hundred users sign in fine in 512 MB (16 GB laptop budget)
+      JAVA_OPTS_KC_HEAP: ${KEYCLOAK_HEAP:--Xms64m -Xmx512m}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}  # substituted into the realm import (redirect URIs)
       KEYCLOAK_API_CLIENT_SECRET: ${KEYCLOAK_API_CLIENT_SECRET:?set in deploy/.env}  # substituted into realm import
       # extra sign-in origins for development; a site install sets all three to PUBLIC_URL (no localhost redirects)
@@ -100,7 +102,8 @@ services:
       OIDC_ISSUER: ${PUBLIC_URL:-http://localhost:3000}/realms/redline
       OIDC_JWKS_URL: http://keycloak:8080/realms/redline/protocol/openid-connect/certs
       OIDC_AUDIENCE: redline-api
-      API_WORKERS: ${API_WORKERS:-8}  # API processes (docs/guides/admin/performance.md#capacity)
+      API_WORKERS: ${API_WORKERS:-4}  # API processes (docs/guides/admin/performance.md#capacity)
+      MALLOC_ARENA_MAX: "2"  # glibc keeps a heap per thread otherwise: one API process grew to 744 MB
       KEYCLOAK_URL: http://keycloak:8080
       KEYCLOAK_API_CLIENT_SECRET: ${KEYCLOAK_API_CLIENT_SECRET}
       CLICKHOUSE_URL: http://clickhouse:8123
@@ -130,6 +133,8 @@ services:
     restart: unless-stopped
     command: ["arq", "app.worker.WorkerSettings"]
     environment:
+      INGEST_JOBS: ${INGEST_JOBS:-2}  # imports parsed at once (~1 GB peak each for a 300 MB log); servers: 4-8
+      MALLOC_ARENA_MAX: "2"
       DATABASE_URL: postgresql+psycopg://redline:${POSTGRES_PASSWORD}@postgres:5432/redline
       REDLINE_LICENSE: ${REDLINE_LICENSE:-}  # signed licence (release images refuse to start without it)
       CLICKHOUSE_URL: http://clickhouse:8123
@@ -149,6 +154,7 @@ services:
     restart: unless-stopped
     command: ["python", "-c", "from app.liveagent import main; main()"]  # release build is compiled: no python -m
     environment:
+      MALLOC_ARENA_MAX: "2"
       DATABASE_URL: postgresql+psycopg://redline:${POSTGRES_PASSWORD}@postgres:5432/redline
       REDLINE_LICENSE: ${REDLINE_LICENSE:-}  # signed licence (release images refuse to start without it)
       CLICKHOUSE_URL: http://clickhouse:8123

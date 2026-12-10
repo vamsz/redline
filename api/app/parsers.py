@@ -592,7 +592,10 @@ def parse_ulog(path: str, meta: dict | None = None) -> Iterator[Channel]:
     log = read(path)
     if meta is not None:
         meta.update(_ulog_meta(log))
-    for d in log.data_list:
+    topics = log.data_list
+    topics.reverse()
+    while topics:  # pop: each topic's arrays are freed once its channels are handed on, not at the end of the file
+        d = topics.pop()
         topic = d.name if d.multi_id == 0 else f"{d.name}_{d.multi_id}"
         t_ns = d.data["timestamp"].astype(np.int64) * 1000
         for field, values in d.data.items():

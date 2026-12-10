@@ -2,6 +2,10 @@
      Keep only the query log (slow-plot debugging), 7 days; drop the rest. Security/audit logs live in Postgres
      (audit_log), not here, so CERT-In retention is unaffected. -->
 <clickhouse>
+    <!-- 16 GB laptop budget (whole stack on one machine): ClickHouse may take at most half the RAM it sees (default
+         90 %), and its mark cache 256 MB (default 5 GB; marks for 600 M stored samples take about 1 MB). -->
+    <max_server_memory_usage_to_ram_ratio>0.5</max_server_memory_usage_to_ram_ratio>
+    <mark_cache_size>268435456</mark_cache_size>
     <logger>
         <level>warning</level>
     </logger>

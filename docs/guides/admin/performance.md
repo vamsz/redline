@@ -60,7 +60,7 @@ What this means:
   check 1.9, parse + channel lookup 1.7, Redis 0.4); the rest is the Windows-to-Docker network on the test laptop. MAVLink / NMEA feeds stream to the screen every
   20 ms and store every 0.5 s.
 - **To carry more:** more CPU cores for ClickHouse (query cost is CPU), or ClickHouse replicas behind the API in the
-  Helm deployment. `API_WORKERS` (default 8) sets API processes; raising it alone does not help once ClickHouse is
+  Helm deployment. `API_WORKERS` (default 4) sets API processes; raising it alone does not help once ClickHouse is
   busy (16 workers: +3 % on the 2026-12-10 ramp). On the 16-core test laptop the whole stack plus the load generator
   fill the physical cores at about 32 users; CPU time per query then triples (API 13 -> 49 ms, ClickHouse 24 -> 64 ms).
 - **Plot responses are binary for the web app** (`Accept: application/x-redline-series`, float64 columns): Python
@@ -68,9 +68,30 @@ What this means:
 - **Compression:** nginx gzips JSON, CSV, JS and CSS (level 1): a 20-channel plot as JSON 1.31 -> 0.52 MB, the app
   bundle 760 -> 269 KB. Matters on range links; no effect on LAN latency.
 
+## Running on a 16 GB laptop
+
+The defaults fit the whole stack on a 16 GB laptop next to the engineer's other applications (measured 2026-12-10):
+
+| | Before | Now |
+|---|---|---|
+| Whole stack, idle | 3.4 GB | **1.7 GB** |
+| API (`API_WORKERS`) | 1.8 GB (8 processes, one grown to 744 MB) | **0.42 GB** (4 processes, 0.48 GB under 16-user load) |
+| One 300 MB ULog import, peak | 1.34 GB | **1.1 GB** (about 0.3 GB of it is file cache the OS can drop) |
+| Imports at once (`INGEST_JOBS`) | 4 | **2** (more queue) |
+
+- API processes no longer load scipy (34 MB) and the Anthropic SDK (55 MB) until a scan or a cloud AI call needs them.
+- `MALLOC_ARENA_MAX=2` on the Python services: without it, glibc kept a heap per thread and API processes grew.
+- Keycloak heap capped at 512 MB (`KEYCLOAK_HEAP`; Java's default is 70 % of RAM). ClickHouse may use at most half
+  the RAM it sees and keeps a 256 MB mark cache (defaults 90 % and 5 GB).
+- 4 API processes still keep 16 back-to-back users within the plot budget (p95 298 ms while an AI benchmark ran on
+  the same laptop).
+- **Docker Desktop:** under Settings > Resources, give the Docker VM 8 GB and half the CPU cores. Windows/macOS
+  applications then always keep the rest, whatever an import is doing.
+- **Servers:** raise `API_WORKERS` (8+) and `INGEST_JOBS` (4-8) in `deploy/.env`.
+
 ## How ingest scales
 
-- Each import runs in its own process; four imports run in parallel by default. Throughput scales with cores until
+- Each import runs in its own process; two imports run in parallel by default (`INGEST_JOBS`). Throughput scales with cores until
   ClickHouse insert bandwidth becomes the limit.
 - Within one import, ClickHouse inserts run on 4 threads while the file is still being parsed, and ULog metadata
   comes from the same read as the samples (the file is read once).

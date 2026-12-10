@@ -11,19 +11,26 @@ which is what preserved thinking requires."""
 import json
 import os
 
-import anthropic
-
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
 EFFORT = os.environ.get("CLAUDE_EFFORT", "medium")  # Opus 5.5's own default, set explicitly
-_clients: dict[str, anthropic.Anthropic] = {}
+_clients: dict = {}  # anthropic is imported on first use: 55 MB per API process that most sites never need
 
 
 def available() -> bool:
     return bool(os.environ.get("ANTHROPIC_API_KEY"))
 
 
-def _get(api_key: str | None = None) -> anthropic.Anthropic:
+def api_error() -> type[Exception]:
+    """anthropic.APIError, for except clauses (evaluated only when an exception is already propagating)."""
+    import anthropic
+
+    return anthropic.APIError
+
+
+def _get(api_key: str | None = None):
     """The site's key (ANTHROPIC_API_KEY) or an org's own key; one client per key."""
+    import anthropic
+
     k = api_key or ""
     if k not in _clients:
         _clients[k] = anthropic.Anthropic(api_key=api_key, timeout=180.0) if api_key else anthropic.Anthropic(

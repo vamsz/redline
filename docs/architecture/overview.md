@@ -55,7 +55,7 @@ Properties that matter:
 - **Ingest is idempotent.** Same bytes in the same program return the same run. A concurrent duplicate upload loses a
   unique-constraint race cleanly.
 - **Memory is bounded.** Parsers stream; the worker flushes every 500,000 samples (about 16 MB).
-- **Parallel uploads use parallel cores.** Each ingest runs in its own process (one per job slot, `max_jobs = 4`).
+- **Parallel uploads use parallel cores.** Each ingest runs in its own process (`INGEST_JOBS`, default 2 for a 16 GB laptop; 4-8 on servers).
 
 ## Plot queries
 

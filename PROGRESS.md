@@ -2,6 +2,16 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-10 (4) — Fits a 16 GB laptop: idle 3.4 -> 1.7 GB
+- API: 8 -> 4 processes (`API_WORKERS`), scipy + anthropic imported lazily (-89 MB each), `MALLOC_ARENA_MAX=2`
+  (one process had grown to 744 MB): 1.8 GB -> 0.42 GB idle, 0.48 GB under 16-user load; 16 users p95 298 ms
+  (budget 300) with an AI benchmark running on the same laptop. Guard test `test_footprint`.
+- Imports: `INGEST_JOBS` (default 2, was 4 job slots); light jobs keep their own slots (`max_jobs = INGEST_JOBS + 4`).
+- ULog reader maps the file (mmap) and keeps offsets in arrays, topics freed as parsed: 300 MB log import peak
+  1.34 -> 1.1 GB (0.3 GB reclaimable file cache), same speed. Windows quirk: mmap resets the file position.
+- Keycloak heap 512 MB cap (`KEYCLOAK_HEAP`); ClickHouse max half the RAM, mark cache 256 MB.
+- Docs: performance.md "Running on a 16 GB laptop" (Docker Desktop: 8 GB, half the cores).
+
 ## 2026-12-10 (3) — Plots under load, compression, live breakdown
 - Plot query at every zoom on the 67.7 M-sample run: 7–46 ms (budget 300); through the proxy 22–88 ms (1–20 ch).
 - **Binary plot responses** for the web app (`access.series_response`, `Accept: application/x-redline-series`;

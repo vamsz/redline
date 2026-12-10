@@ -16,7 +16,6 @@ import urllib.request
 import uuid
 from datetime import UTC, datetime
 
-import anthropic
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -916,7 +915,7 @@ def set_provider(body: ProviderIn, c: Ctx = Depends(ctx), db: Session = Depends(
                 raise HTTPException(409, "external AI is disabled on this installation (air-gapped)")
             try:
                 analyst_claude.check(key)
-            except anthropic.APIError as e:
+            except analyst_claude.api_error() as e:
                 raise HTTPException(422, f"Anthropic refused the key: {getattr(e, 'message', e)}") from None
         elif not (analyst_claude.available() or (org.ai_key_enc and _external_allowed())):
             raise HTTPException(409, "cloud AI needs an Anthropic API key (yours, or the site's ANTHROPIC_API_KEY)")
@@ -1061,7 +1060,7 @@ def _execute_turn(
             msg = llm(messages, TOOLS)
         except (urllib.error.URLError, OSError, TimeoutError) as e:
             raise HTTPException(503, f"AI Analyst model server unreachable: {e}") from None
-        except anthropic.APIError as e:
+        except analyst_claude.api_error() as e:
             raise HTTPException(503, f"Cloud model error: {getattr(e, 'message', e)}") from None
         calls = msg.get("tool_calls") or ([] if cloud else _calls_in_text(msg.get("content") or ""))
         if not calls:

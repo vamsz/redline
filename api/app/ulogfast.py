@@ -5,7 +5,9 @@ the data messages are gathered here: one tight walk records where each message s
 are joined in one go. Anything pyulog would repair or skip (appended data, corruption, unknown message types,
 data before its subscription, odd sizes, a re-used message id) falls back to plain pyulog, so output never differs.
 """
+import mmap
 import struct
+from array import array
 
 import numpy as np
 from pyulog import ULog
@@ -26,8 +28,25 @@ class _FastULog(ULog):
     def _read_file_data(self, message_name_filter_list, read_until=None):
         if read_until is not None or self._appended_offsets:
             raise _Unusual
-        buf = self._file_handle.read()
-        n, i, data, other = len(buf), 0, [], []
+        # Mapped, not read: the pages are file cache the OS can drop under pressure (a 16 GB laptop runs the whole
+        # stack), and offsets live in 8-byte arrays, not Python ints.
+        f = self._file_handle
+        pos = f.tell()  # before mmap: on Windows creating the map moves the file position
+        try:
+            buf = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+        except (OSError, ValueError) as e:  # not a real file (BytesIO), or empty
+            raise _Unusual from e
+        try:
+            return self._walk(buf, pos, message_name_filter_list)
+        finally:
+            f.seek(0, 2)  # where read() left it
+            try:
+                buf.close()
+            except BufferError:  # a numpy view still alive (exception path): the GC unmaps it
+                pass
+
+    def _walk(self, buf, i, message_name_filter_list):
+        n, data, other = len(buf), array("q"), array("q")
         d_add, o_add = data.append, other.append
         while i + 3 <= n:  # the hot loop: header only
             if buf[i + 2] == 68:  # 'D'
@@ -75,9 +94,9 @@ class _FastULog(ULog):
                 raise _Unusual from e
 
         b = np.frombuffer(buf, np.uint8)
-        offs = np.array(data, dtype=np.int64)
-        mid = b[offs + 3].astype(np.int64) | b[offs + 4].astype(np.int64) << 8
-        size = (b[offs].astype(np.int64) | b[offs + 1].astype(np.int64) << 8) - 2
+        offs = np.frombuffer(data, np.int64)
+        mid = b[offs + 3].astype(np.uint16) | b[offs + 4].astype(np.uint16) << 8
+        size = (b[offs].astype(np.int32) | b[offs + 1].astype(np.int32) << 8) - 2
         order = np.argsort(mid, kind="stable")
         bounds = np.flatnonzero(np.diff(mid[order])) + 1
         t_offs, t_vals = [np.zeros(0, np.int64)], [np.zeros(0, np.int64)]
@@ -91,7 +110,7 @@ class _FastULog(ULog):
             go, isz = offs[g], sub.dtype.itemsize
             if go[0] < added_at[m] or (size[g] < isz).any() or (size[g] > sub.max_data_size).any():
                 raise _Unusual
-            sub.buffer = b"".join([buf[o + 5:o + 5 + isz] for o in go.tolist()])
+            sub.buffer = b"".join([buf[o + 5:o + 5 + isz] for o in go.tolist()])  # bytes copies: buf may close
             if "timestamp" not in sub.dtype.names:
                 raise _Unusual
             t_offs.append(go)
@@ -101,6 +120,7 @@ class _FastULog(ULog):
         s = np.argsort(to, kind="stable")
         to, last = to[s], np.maximum.accumulate(np.maximum(tv[s], self._start_timestamp)) if len(s) else tv
         self._last_timestamp = int(last[-1]) if len(last) else self._start_timestamp
+        del b, offs, mid, size, order
         for o in timed:  # pass 2: in file order, with the newest data timestamp before each one
             k = np.searchsorted(to, o)
             ts = int(last[k - 1]) if k else self._start_timestamp

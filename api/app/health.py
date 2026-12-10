@@ -20,7 +20,6 @@ from datetime import UTC, datetime
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from scipy.ndimage import median_filter
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
@@ -41,6 +40,12 @@ _SKIP = re.compile(r"(timestamp|time_?usec|time_?boot|time_?ms|timeus|timems|upt
                    r"param|request|mission_|command_|fmt|\bmult\.|\bunit\.|"  # on-demand / bookkeeping messages
                    r"\bxky\d)", re.I)  # ArduPilot GSF yaw hypotheses: meant to differ from each other
 _INSTANCE = re.compile(r"^(.*?)\[(\d+)\](\..+)?$")  # IMU[1].AccX -> ("IMU", "1", ".AccX")
+
+
+def median_filter(*a, **k):
+    from scipy.ndimage import median_filter as f  # lazy: scipy is 34 MB in every API process; scans run in the worker
+
+    return f(*a, **k)
 
 
 _ANGLE = re.compile(r"(yaw|heading|hdg|crs|cog|course|bearing|direction|azimuth|\.lon|\.lng|longitude|track)", re.I)

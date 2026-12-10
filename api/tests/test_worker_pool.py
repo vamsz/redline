@@ -14,7 +14,7 @@ from app import worker
 def test_pool_is_spawned_with_one_process_per_job():
     pool = worker._procs()
     try:
-        assert pool._max_workers == worker.WorkerSettings.max_jobs
+        assert pool._max_workers == worker.INGEST_JOBS < worker.WorkerSettings.max_jobs
         assert pool._mp_context.get_start_method() == "spawn"  # no inherited DB connections
     finally:
         pool.shutdown()
@@ -24,7 +24,7 @@ def test_pool_is_spawned_with_one_process_per_job():
 def test_each_ingest_gets_a_fresh_child_so_memory_goes_back():
     pool = worker._procs()
     try:
-        pids = [pool.submit(os.getpid).result() for _ in range(worker.WorkerSettings.max_jobs + 2)]
+        pids = [pool.submit(os.getpid).result() for _ in range(worker.INGEST_JOBS + 2)]
         assert len(set(pids)) == len(pids)  # a child never runs a second job with the first one's leftover heap
     finally:
         pool.shutdown()
