@@ -26,7 +26,9 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
     restart: unless-stopped
-    command: ["start-dev", "--import-realm"]
+    # production mode (dev mode relaxes hostname and caching rules); one node, so a local cache, no cluster traffic.
+    # HTTP stays inside the stack: browsers reach Keycloak only through the web proxy (TLS there).
+    command: ["start", "--import-realm", "--http-enabled=true", "--cache=local"]
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak

@@ -2,6 +2,11 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-10 (7) — Keycloak in production mode
+- `start --http-enabled=true --cache=local` instead of `start-dev` (dev mode relaxes hostname/caching rules).
+  Login, API, admin console (loopback) OK; master realm still 404 on the public proxy; e2e journey/share/config pass.
+  Memory unchanged (~600 MB): the gain is safety. Browser plot typed arrays skipped (<1 ms per 20-channel plot).
+
 ## 2026-12-10 (6) — Health scan 18.6 -> ~12-15 s per import
 - Scan bulk read: 2-byte channel index per row via ClickHouse `transform` (hash lookup; `indexOf` scanned the list
   per row: 269 vs 81 ms for 300 channels): 32 -> 18 bytes per sample. Real-ClickHouse test: every sample back.
