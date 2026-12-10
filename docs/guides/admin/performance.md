@@ -91,6 +91,13 @@ The defaults fit the whole stack on a 16 GB laptop next to the engineer's other 
 
 ## How ingest scales
 
+- **Rust where Python looped** (`api/native`, module `redline_native`, built into the image): ULog message walk and
+  payload gather, 300 MB real log read 4.9 -> 1.6-1.9 s, output identical to pyulog. Without the module (a dev
+  checkout) the same code runs in Python.
+- **Compact inserts:** run and channel ids go to ClickHouse as LowCardinality (dictionary + 1-2 byte index per row)
+  instead of 32 bytes of UUID per sample: 31 M real samples 1.7 GB -> 0.67 GB sent, insert preparation 3x faster
+  (7.4 -> 22 M rows/s). ClickHouse's own insert work (sort + compress, ~2.3 M rows/s per insert) is now the limit.
+
 - Each import runs in its own process; two imports run in parallel by default (`INGEST_JOBS`). Throughput scales with cores until
   ClickHouse insert bandwidth becomes the limit.
 - Within one import, ClickHouse inserts run on 4 threads while the file is still being parsed, and ULog metadata

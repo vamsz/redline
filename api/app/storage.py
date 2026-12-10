@@ -187,17 +187,33 @@ def _flush_many(run_id: uuid.UUID, items: list[tuple[uuid.UUID, np.ndarray, np.n
     if not items:
         return
     lens = np.array([len(x[1]) for x in items])
-    c = np.repeat(np.frombuffer(b"".join(_ch_uuid(x[0]) for x in items), "V16"), lens)
+    chans = b"".join(_ch_uuid(x[0]) for x in items)
+    c = np.repeat(np.arange(len(items), dtype=np.uint32), lens)  # row -> index into chans
     t = np.concatenate([x[1] for x in items]).astype("<i8", copy=False)
     v = np.concatenate([x[2] for x in items]).astype("<f8", copy=False)
     r = _ch_uuid(run_id)
     rc, level, k, rt, lo, hi = _rollup(c, t, v, np.r_[0, np.cumsum(lens)[:-1]])
-    _native(ROLLUP, len(k), [("run_id", "UUID", r * len(k)), ("channel_id", "UUID", rc), ("level", "UInt8", level),
-                             ("k", "Int64", k), ("t", "SimpleAggregateFunction(min, Int64)", rt),
+    _native(ROLLUP, len(k), [("run_id", LC_UUID, _lc(r, np.zeros(len(k), np.uint8))),
+                             ("channel_id", LC_UUID, _lc(chans, rc)), ("level", "UInt8", level), ("k", "Int64", k),
+                             ("t", "SimpleAggregateFunction(min, Int64)", rt),
                              ("lo", "SimpleAggregateFunction(min, Float64)", lo),
                              ("hi", "SimpleAggregateFunction(max, Float64)", hi)])
-    _native("samples", len(t), [("run_id", "UUID", r * len(t)), ("channel_id", "UUID", c),
-                                ("t", "DateTime64(9)", t), ("v", "Float64", v)])
+    _native("samples", len(t), [("run_id", LC_UUID, _lc(r, np.zeros(len(t), np.uint8))),
+                                ("channel_id", LC_UUID, _lc(chans, c)), ("t", "DateTime64(9)", t), ("v", "Float64", v)])
+
+
+# The UUID columns go over as LowCardinality (dictionary + 1-2 byte index per row; ClickHouse converts on insert):
+# a sample row is 48 -> ~19 bytes on the wire, and ClickHouse parses that much less.
+LC_UUID = "LowCardinality(UUID)"
+
+
+def _lc(keys: bytes, idx: np.ndarray) -> bytes:
+    """Native LowCardinality column: version 1, flags (index width | new dictionary | additional keys), dictionary
+    of 16-byte UUIDs, then one index per row (the layout clickhouse-connect writes)."""
+    n = len(keys) // 16
+    w = 0 if n <= 1 << 8 else 1 if n <= 1 << 16 else 2
+    return (np.array([1, (1 << 9) | (1 << 10) | w, n], "<u8").tobytes() + keys
+            + np.array([len(idx)], "<u8").tobytes() + idx.astype(("<u1", "<u2", "<u4")[w], copy=False).tobytes())
 
 
 def _native(table: str, rows: int, cols: list[tuple[str, str, bytes | np.ndarray]]):

@@ -2,6 +2,14 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-10 (5) — Rust in the API (approved by the user) + compact inserts
+- `api/native` (PyO3, stable ABI, Docker build stage, Cargo.lock --locked): ULog header walk + payload gather.
+  Read of the 300 MB real log 4.9 -> 1.6-1.9 s; tests run both engines against pyulog (Rust in container).
+- Inserts: UUID columns as LowCardinality in the Native block: 1.7 GB -> 0.67 GB per 31 M samples, prep 3x faster.
+- Import of the 300 MB log 23.9 -> ~18-20 s while the AI benchmark queue loads the laptop (clean number pending).
+- Measured, not changed: 6/8 insert threads (noise under load). ClickHouse insert (sort + ZSTD) is now the limit.
+- Next Rust candidates: CSV export (needs Python-repr-identical float text), rollup prep.
+
 ## 2026-12-10 (4) — Fits a 16 GB laptop: idle 3.4 -> 1.7 GB
 - API: 8 -> 4 processes (`API_WORKERS`), scipy + anthropic imported lazily (-89 MB each), `MALLOC_ARENA_MAX=2`
   (one process had grown to 744 MB): 1.8 GB -> 0.42 GB idle, 0.48 GB under 16-user load; 16 users p95 298 ms
