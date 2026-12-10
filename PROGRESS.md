@@ -2,6 +2,13 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-10 (6) — Health scan 18.6 -> ~12-15 s per import
+- Scan bulk read: 2-byte channel index per row via ClickHouse `transform` (hash lookup; `indexOf` scanned the list
+  per row: 269 vs 81 ms for 300 channels): 32 -> 18 bytes per sample. Real-ClickHouse test: every sample back.
+- Learned-feature file: same .npz at zlib level 1 (was 6): compression 1.8 -> 0.9 s.
+- Rollup inserts with optimize_on_insert=0 (rows pre-merged by the writer).
+- Left alone: the learned engine's feature maths (a port could shift the 5-benchmark results).
+
 ## 2026-12-10 (5) — Rust in the API (approved by the user) + compact inserts
 - `api/native` (PyO3, stable ABI, Docker build stage, Cargo.lock --locked): ULog header walk + payload gather.
   Read of the 300 MB real log 4.9 -> 1.6-1.9 s; tests run both engines against pyulog (Rust in container).

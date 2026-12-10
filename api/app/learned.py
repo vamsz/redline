@@ -345,10 +345,16 @@ def mark_recurring(findings: list[dict], past: list[list]) -> list[dict]:
 
 
 def to_bytes(run: tuple[list[str], np.ndarray]) -> bytes:
+    """The same .npz np.savez_compressed writes, at zlib level 1 instead of 6: 1.8 s of every health scan on a
+    2-hour flight was compression; np.load reads both."""
     import io
+    import zipfile
 
     b = io.BytesIO()
-    np.savez_compressed(b, cols=np.array(run[0]), X=run[1])
+    with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
+        for name, a in (("cols", np.array(run[0])), ("X", run[1])):
+            with z.open(f"{name}.npy", "w", force_zip64=True) as f:
+                np.lib.format.write_array(f, np.asanyarray(a), allow_pickle=False)
     return b.getvalue()
 
 

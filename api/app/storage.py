@@ -197,7 +197,8 @@ def _flush_many(run_id: uuid.UUID, items: list[tuple[uuid.UUID, np.ndarray, np.n
                              ("channel_id", LC_UUID, _lc(chans, rc)), ("level", "UInt8", level), ("k", "Int64", k),
                              ("t", "SimpleAggregateFunction(min, Int64)", rt),
                              ("lo", "SimpleAggregateFunction(min, Float64)", lo),
-                             ("hi", "SimpleAggregateFunction(max, Float64)", hi)])
+                             ("hi", "SimpleAggregateFunction(max, Float64)", hi)],
+            {"optimize_on_insert": 0})  # rows are pre-merged per batch; plot queries GROUP BY anyway
     _native("samples", len(t), [("run_id", LC_UUID, _lc(r, np.zeros(len(t), np.uint8))),
                                 ("channel_id", LC_UUID, _lc(chans, c)), ("t", "DateTime64(9)", t), ("v", "Float64", v)])
 
@@ -216,7 +217,7 @@ def _lc(keys: bytes, idx: np.ndarray) -> bytes:
             + np.array([len(idx)], "<u8").tobytes() + idx.astype(("<u1", "<u2", "<u4")[w], copy=False).tobytes())
 
 
-def _native(table: str, rows: int, cols: list[tuple[str, str, bytes | np.ndarray]]):
+def _native(table: str, rows: int, cols: list[tuple[str, str, bytes | np.ndarray]], settings: dict | None = None):
     """One Native block: column count, row count, then per column its name, type and raw little-endian values
     (UUID = two little-endian UInt64, DateTime64(9) = Int64 ns)."""
     def s(x: str) -> bytes:
@@ -225,7 +226,7 @@ def _native(table: str, rows: int, cols: list[tuple[str, str, bytes | np.ndarray
     parts = [_varint(len(cols)), _varint(rows)]
     for name, typ, data in cols:
         parts += [s(name), s(typ), data if isinstance(data, bytes) else data.tobytes()]
-    ch().raw_insert(table, None, b"".join(parts), fmt="Native")
+    ch().raw_insert(table, None, b"".join(parts), settings=settings, fmt="Native")
 
 
 def _varint(x: int) -> bytes:
@@ -302,11 +303,21 @@ def fetch_channels(run_id: uuid.UUID, channel_ids: list[uuid.UUID]) -> dict[str,
     cost more than the analysis). Keyed by str(channel_id)."""
     if not channel_ids:
         return {}
+    ids = list(channel_ids)
+    # a 2-byte channel index per row, not the 16-byte UUID: 32 -> 18 bytes per sample to send, copy and split
+    # (a health scan reads up to 60 M samples)
     raw = ch().raw_query(
-        "SELECT channel_id, toUnixTimestamp64Nano(t), v FROM samples WHERE run_id = {r:UUID} "
-        "AND channel_id IN {c:Array(UUID)} ORDER BY channel_id, t FORMAT RowBinary",
-        parameters={"r": run_id, "c": list(channel_ids)})
-    return _by_channel(raw)
+        "SELECT transform(channel_id, {c:Array(UUID)}, {k:Array(UInt16)}, toUInt16(0)), toUnixTimestamp64Nano(t), v "
+        "FROM samples WHERE run_id = {r:UUID} AND channel_id IN {c:Array(UUID)} ORDER BY channel_id, t "
+        "FORMAT RowBinary",  # transform: hash lookup (indexOf scanned the list for every row)
+        parameters={"r": run_id, "c": ids, "k": list(range(1, len(ids) + 1))})
+    rec = np.frombuffer(raw, dtype=[("c", "<u2"), ("t", "<i8"), ("v", "<f8")])
+    out = {}
+    if len(rec):
+        cut = np.flatnonzero(np.diff(rec["c"])) + 1
+        for part in np.split(rec, cut):
+            out[str(ids[int(part["c"][0]) - 1])] = (part["t"].copy(), part["v"].copy())
+    return out
 
 
 def _by_channel(raw: bytes) -> dict[str, tuple[np.ndarray, np.ndarray]]:

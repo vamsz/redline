@@ -140,3 +140,14 @@ def test_samples_round_trip_bit_exact(run):
         t, v = storage.fetch_channel(rid, cid)
         np.testing.assert_array_equal(t, c.t_ns)
         np.testing.assert_array_equal(v, c.v)
+
+
+def test_fetch_channels_returns_every_stored_sample(run):
+    """The health scan's bulk read (2-byte channel index per row) gives back exactly what was stored, per channel."""
+    rid, ids, pick = run
+    got = storage.fetch_channels(rid, list(reversed(ids)))
+    assert set(got) == {str(i) for i in ids}
+    for cid, c in zip(ids, pick, strict=True):
+        t, v = got[str(cid)]
+        o = np.argsort(c.t_ns, kind="stable")
+        assert np.array_equal(t, c.t_ns[o]) and np.array_equal(v, c.v[o], equal_nan=True)
