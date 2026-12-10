@@ -2,6 +2,13 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-10 (12) — Chapter 10 (1553 / ARINC 429) in Rust
+- `ch10_events`: packet walk + 1553 F1 + 429 F0 decode in Rust (ch10.ms1553 / arinc429 rules); channels and ICD
+  bit fields / BNR built per channel in numpy with the loop's float operations, first-seen order and time sort.
+  Duplicate ICD names or invalid bit ranges -> the Python loop (keeps its exact behaviour).
+- Real files (1 MB each): KC-135 54 -> 40 ms, GSS-100 26 -> 13 ms; small files are fixed-cost bound, large
+  recordings scale with the per-word loop that moved to Rust. Test: identical on both with a 1553 ICD.
+
 ## 2026-12-10 (11) — CAN candump reader in Rust: 3.3x
 - python-can's line reader was 2/3 of a CAN import. `candump_frames` parses lines exactly as python-can does
   (odd hex digit, FD flags, R/T column, error/remote frames); unusual number formats / control chars / bad lines

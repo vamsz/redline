@@ -109,6 +109,16 @@ def decode(path: str, icd_rows: list[dict]) -> Iterator:
             by_msg.setdefault((r.rt, r.tr, r.sa), []).append(r)
         else:
             by_label.setdefault(int(r.label, 8), []).append(r)
+    fast = _decode_fast(path, by_msg, by_label)
+    if fast is not None:
+        rtc_first, chans = fast
+        rtc0 = rtc_first if rtc0 is None else rtc0
+        base = rtc0 or 0
+        for name, unit, rtc, v in chans:
+            t = utc0 + (rtc - base) * 100  # RTC ticks are 100 ns
+            order = np.argsort(t, kind="stable")
+            yield Channel(name, unit, t[order], v[order])
+        return
     out: dict[str, tuple[list, list, str]] = {}
 
     def add(name, unit, rtc, v):
@@ -152,6 +162,81 @@ def decode(path: str, icd_rows: list[dict]) -> Iterator:
         t = utc0 + (np.asarray(rtc, dtype=np.int64) - base) * 100  # RTC ticks are 100 ns
         order = np.argsort(t, kind="stable")
         yield Channel(name, unit, t[order], np.asarray(v, dtype=np.float64)[order])
+
+
+def _decode_fast(path: str, by_msg: dict, by_label: dict) -> tuple | None:
+    """decode()'s channels from redline_native's 1553 / 429 arrays: every channel built in one numpy pass instead
+    of a Python call per bus word. Same names, units, first-seen order and float operations as the loop below.
+    None (-> the loop) without the Rust module, or when two ICD rows would write the same channel."""
+    from .ulogfast import _rs
+
+    if _rs is None:
+        return None
+    for rows in [*by_msg.values(), *by_label.values()]:
+        if len({r.name for r in rows}) < len(rows) or any(r.name.startswith("w") and r.name[1:].isdigit()
+                                                         or r.name == "raw" for r in rows):
+            return None  # duplicate names merge per word in the loop: keep its exact behaviour
+        if any(r.type == "1553" and (15 if r.msb is None else r.msb) < (r.lsb or 0) for r in rows):
+            return None  # the loop raises on these
+        if any(r.type == "429" and r.encoding != "bnr" and (r.msb or 29) < (r.lsb or 11) for r in rows):
+            return None
+    import mmap
+
+    with open(path, "rb") as f:
+        try:
+            buf = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+        except ValueError:  # empty file
+            return None
+        with buf:
+            e = _rs.ch10_events(buf)
+    i64 = {k: np.frombuffer(v, np.int64) for k, v in e.items() if k not in ("first_rtc", "words", "a_ssm")}
+    words, ssm = np.frombuffer(e["words"], np.uint16).astype(np.int64), np.frombuffer(e["a_ssm"], np.uint8)
+    found: list[tuple] = []  # (first seen (seq, position in message), name, unit, rtc, values)
+
+    def bits(v, lsb, msb, signed):
+        n = msb - lsb + 1
+        x = (v >> lsb) & ((1 << n) - 1)
+        return np.where(x & (1 << (n - 1)), x - (1 << n), x) if signed else x
+
+    m_end = i64["m_end"]
+    m_start = np.r_[0, m_end[:-1]]
+    m_n = m_end - m_start
+    for k in dict.fromkeys(i64["m_key"].tolist()):  # first-seen order
+        sel = np.flatnonzero(i64["m_key"] == k)
+        rt, tr, sa = k >> 6, "T" if k & 32 else "R", k & 31
+        key = f"1553.RT{rt:02d}{tr}.SA{sa:02d}"
+        n, start, seq, rtc = m_n[sel], m_start[sel], i64["m_seq"][sel], i64["m_rtc"][sel]
+        for i in range(1, int(n.max()) + 1):
+            s2 = n >= i
+            found.append(((int(seq[s2][0]), i), f"{key}.w{i:02d}", "raw", rtc[s2],
+                          words[start[s2] + i - 1].astype(np.float64)))
+        for j, r in enumerate(by_msg.get((rt, tr, sa), [])):
+            s2 = n >= r.word
+            if not s2.any():
+                continue
+            x = bits(words[start[s2] + r.word - 1], r.lsb or 0, 15 if r.msb is None else r.msb, r.encoding == "signed")
+            found.append(((int(seq[s2][0]), 100 + j), f"{key}.{r.name}", r.unit, rtc[s2],
+                          x.astype(np.float64) * r.scale + r.offset))
+    for k in dict.fromkeys(i64["a_lab"].tolist()):
+        sel = np.flatnonzero(i64["a_lab"] == k)
+        label, sdi = k >> 2, k & 3
+        key = f"429.L{label:03o}.sdi{sdi}"
+        seq, rtc, data = i64["a_seq"][sel], i64["a_rtc"][sel], i64["a_data"][sel]
+        found.append(((int(seq[0]), 0), f"{key}.raw", "raw", rtc, data.astype(np.float64)))
+        ok = ssm[sel] == 3  # normal operation only: failure / no data / test words are not measurements
+        if not ok.any():
+            continue
+        for j, r in enumerate(by_label.get(label, [])):
+            if r.sdi is not None and r.sdi != sdi:
+                continue
+            d = data[ok]
+            if r.encoding == "bnr":
+                x = np.where(d & (1 << 18), d - (1 << 19), d).astype(np.float64) * r.range / 2 ** 18
+            else:  # ARINC bits 11..29 are data bits 0..18
+                x = bits(d, (r.lsb or 11) - 11, (r.msb or 29) - 11, r.encoding == "signed").astype(np.float64)
+            found.append(((int(seq[ok][0]), 100 + j), f"{key}.{r.name}", r.unit, rtc[ok], x * r.scale + r.offset))
+    found.sort(key=lambda c: c[0])
+    return e["first_rtc"], [(name, unit, rtc, v) for _f, name, unit, rtc, v in found]
 
 
 def metadata(path: str) -> dict:

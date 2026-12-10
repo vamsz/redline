@@ -3,6 +3,8 @@
 //! - Shared CSV export (api/app/share.py): rows byte-identical to Python's f"{t:.9f}" / repr(v) text.
 //! - MAVLink .tlog (api/app/parsers.py): clean files decoded with pymavlink's own message tables; anything pymavlink
 //!   would have to repair (bad CRC, unknown id, signing, garbage) returns None and Python falls back to pymavlink.
+//! - IRIG 106 Chapter 10 (api/app/ch10.py / icd.py): packet walk + MIL-STD-1553 F1 and ARINC 429 F0 decode, the
+//!   same rules as ch10.ms1553 / ch10.arinc429; Python builds the channels and ICD values from the arrays.
 //! - candump -l .log (api/app/parsers.py): lines parsed as python-can's reader does; anything it would read
 //!   differently (or reject) returns None and python-can reads the file.
 use pyo3::buffer::PyBuffer;
@@ -380,8 +382,131 @@ fn candump_frames<'py>(py: Python<'py>, buf: PyBuffer<u8>) -> PyResult<Option<Ca
              le_bytes(py, &f.end))))
 }
 
+#[derive(Default)]
+struct Ch10 {
+    first_rtc: Option<i64>,
+    // 1553 messages kept by the decoder (no bus error, at least one data word)
+    m_seq: Vec<i64>,
+    m_rtc: Vec<i64>,
+    m_key: Vec<i64>, // rt << 6 | tr << 5 | sa
+    m_end: Vec<i64>, // end offset of this message's data words in `words`
+    words: Vec<u16>,
+    // 429 words kept by the decoder (no parity error)
+    a_seq: Vec<i64>,
+    a_rtc: Vec<i64>,
+    a_lab: Vec<i64>, // label << 2 | sdi
+    a_data: Vec<i64>,
+    a_ssm: Vec<u8>,
+}
+
+fn u16le(b: &[u8], i: usize) -> u16 {
+    u16::from_le_bytes([b[i], b[i + 1]])
+}
+
+/// ch10.packets + ms1553 + arinc429 (see their docstrings for the field layouts), keeping what icd.decode keeps.
+fn ch10_walk(b: &[u8]) -> Ch10 {
+    let (mut c, mut pos, mut seq) = (Ch10::default(), 0usize, 0i64);
+    while pos + 24 <= b.len() {
+        let h = &b[pos..pos + 24];
+        let plen = u32::from_le_bytes(h[4..8].try_into().unwrap()) as usize;
+        let dlen = u32::from_le_bytes(h[8..12].try_into().unwrap()) as usize;
+        if u16le(h, 0) != 0xEB25 || plen < 24 || dlen > plen || pos + plen > b.len() {
+            break; // broken header or cut short: ch10.packets stops here too
+        }
+        let (flags, dt) = (h[14], h[15]);
+        let mut r = [0u8; 8];
+        r[..6].copy_from_slice(&h[16..22]);
+        let prtc = i64::from_le_bytes(r);
+        let rest = &b[pos + 24..pos + plen];
+        let sec = if flags & 0x80 != 0 { 12 } else { 0 };
+        let body = &rest[sec.min(rest.len())..(sec + dlen).min(rest.len())];
+        c.first_rtc.get_or_insert(prtc);
+        if dt == 0x19 {
+            let mut w4 = [0u8; 4];
+            w4[..body.len().min(4)].copy_from_slice(&body[..body.len().min(4)]);
+            let count = u32::from_le_bytes(w4) & 0xFF_FFFF;
+            let mut p = 4usize;
+            for _ in 0..count {
+                if p + 14 > body.len() {
+                    break;
+                }
+                let mut r = [0u8; 8];
+                r[..6].copy_from_slice(&body[p..p + 6]);
+                let ipts = i64::from_le_bytes(r);
+                let (bsw, length) = (u16le(body, p + 8), u16le(body, p + 12) as usize);
+                p += 14;
+                let raw = &body[p.min(body.len())..(p + length).min(body.len())];
+                p += length + (length & 1);
+                let n = raw.len() / 2;
+                if n < 1 {
+                    continue;
+                }
+                let w: Vec<u16> = (0..n).map(|i| u16le(raw, 2 * i)).collect();
+                let (rt2rt, err) = (bsw & 0x0800 != 0, bsw & (0x1000 | 0x0400 | 0x0200) != 0);
+                let cw = w[0];
+                let (rt, tx, sa) = ((cw >> 11) as i64, cw & 0x0400 != 0, ((cw >> 5) & 0x1F) as i64);
+                let wc = if cw & 0x1F == 0 { 32 } else { (cw & 0x1F) as usize };
+                let first = if sa == 0 || sa == 31 { n } else if rt2rt { 3 } else if tx { 2 } else { 1 };
+                let data = &w[first.min(n)..(first + wc).min(n)];
+                seq += 1;
+                if err || data.is_empty() {
+                    continue; // icd.decode: bus errors and messages without data words are dropped
+                }
+                c.m_seq.push(seq);
+                c.m_rtc.push(if ipts != 0 { ipts } else { prtc });
+                c.m_key.push(rt << 6 | (tx as i64) << 5 | sa);
+                c.words.extend_from_slice(data);
+                c.m_end.push(c.words.len() as i64);
+            }
+        } else if dt == 0x38 {
+            let mut w4 = [0u8; 4];
+            w4[..body.len().min(4)].copy_from_slice(&body[..body.len().min(4)]);
+            let count = u32::from_le_bytes(w4) & 0xFFFF;
+            let (mut p, mut rtc) = (4usize, prtc);
+            for _ in 0..count {
+                if p + 8 > body.len() {
+                    break;
+                }
+                let ipdh = u32::from_le_bytes(body[p..p + 4].try_into().unwrap());
+                let word = u32::from_le_bytes(body[p + 4..p + 8].try_into().unwrap());
+                p += 8;
+                rtc += (ipdh & 0xF_FFFF) as i64; // gap time in RTC ticks
+                seq += 1;
+                if ipdh & (1 << 22) != 0 {
+                    continue; // parity error
+                }
+                let label = ((word & 0xFF) as u8).reverse_bits() as i64; // sent MSB first
+                c.a_seq.push(seq);
+                c.a_rtc.push(rtc);
+                c.a_lab.push(label << 2 | ((word >> 8) & 0x3) as i64);
+                c.a_data.push(((word >> 10) & 0x7_FFFF) as i64);
+                c.a_ssm.push(((word >> 29) & 0x3) as u8);
+            }
+        }
+        pos += plen;
+    }
+    c
+}
+
+#[pyfunction]
+fn ch10_events<'py>(py: Python<'py>, buf: PyBuffer<u8>) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
+    let b = view(&buf)?;
+    let c = py.allow_threads(|| ch10_walk(b));
+    let d = pyo3::types::PyDict::new(py);
+    d.set_item("first_rtc", c.first_rtc)?;
+    for (k, v) in [("m_seq", &c.m_seq), ("m_rtc", &c.m_rtc), ("m_key", &c.m_key), ("m_end", &c.m_end),
+                   ("a_seq", &c.a_seq), ("a_rtc", &c.a_rtc), ("a_lab", &c.a_lab), ("a_data", &c.a_data)] {
+        d.set_item(k, le_bytes(py, v))?;
+    }
+    let words: Vec<u8> = c.words.iter().flat_map(|w| w.to_le_bytes()).collect();
+    d.set_item("words", PyBytes::new(py, &words))?;
+    d.set_item("a_ssm", PyBytes::new(py, &c.a_ssm))?;
+    Ok(d)
+}
+
 #[pymodule]
 fn redline_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(ch10_events, m)?)?;
     m.add_function(wrap_pyfunction!(candump_frames, m)?)?;
     m.add_function(wrap_pyfunction!(tlog_decode, m)?)?;
     m.add_function(wrap_pyfunction!(ulog_walk, m)?)?;

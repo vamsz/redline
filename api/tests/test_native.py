@@ -96,3 +96,24 @@ def test_candump_frames_same_as_python_can(monkeypatch):
     assert [(c.name, c.unit) for c in fast] == [(c.name, c.unit) for c in slow]
     for a, b in zip(fast, slow, strict=True):
         assert np.array_equal(a.t_ns, b.t_ns) and np.array_equal(a.v, b.v, equal_nan=True), a.name
+
+
+@pytest.mark.parametrize("name", ["ch10_kc135_d200_opscheck.c10", "ch10_heim_gss100.c10"])
+def test_ch10_rust_equals_python_loop(name, monkeypatch):
+    """Real Chapter 10 recordings: 1553 raw words, ARINC 429 labels (standard table) and 1553 ICD bit fields
+    (unsigned + signed with scale/offset) come out identical, in the same order, from both decoders."""
+    from app import icd
+
+    rows = icd.parse_csv("type,name,unit,rt,tr,sa,word,lsb,msb,encoding,scale,offset\n"
+                         "1553,w5_low_byte,count,1,R,11,5,0,7,unsigned,1,0\n"
+                         "1553,w5_signed_x0.5,unit,1,R,11,5,0,15,signed,0.5,10\n"
+                         "1553,first_word,raw,2,R,1,1,,,unsigned,1,0\n")
+    path = str(REAL / name)
+    fast = list(icd.decode(path, rows))
+    from app import ulogfast
+
+    monkeypatch.setattr(ulogfast, "_rs", None)
+    slow = list(icd.decode(path, rows))
+    assert [(c.name, c.unit) for c in fast] == [(c.name, c.unit) for c in slow] and len(fast) > 50
+    for a, b in zip(fast, slow, strict=True):
+        assert np.array_equal(a.t_ns, b.t_ns) and np.array_equal(a.v, b.v, equal_nan=True), a.name
