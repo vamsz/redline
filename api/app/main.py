@@ -12,7 +12,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
-import numpy as np
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
@@ -22,7 +21,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import ingest, keycloak, licence, pipeline, security, storage, worker
-from .access import _can_write, _deny_external, _deny_external_org, _program, _readable_programs, _run, _run_out
+from .access import (
+    _can_write,
+    _deny_external,
+    _deny_external_org,
+    _program,
+    _readable_programs,
+    _run,
+    _run_out,
+    series_response,
+)
 from .auth import Ctx, ctx
 from .db import get_db
 from .models import Asset, AuditLog, Channel, CheckResult, Program, ProgramMember, Run, Source, SourceItem, User
@@ -446,7 +454,7 @@ def run_values(run_id: uuid.UUID, t: float, channels: str, c: Ctx = Depends(ctx)
 
 
 @app.get("/runs/{run_id}/data")
-def run_data(run_id: uuid.UUID, channels: str, t0: float | None = None, t1: float | None = None,
+def run_data(run_id: uuid.UUID, channels: str, request: Request, t0: float | None = None, t1: float | None = None,
              max_points: int = Query(2000, ge=10, le=20000), c: Ctx = Depends(ctx), db: Session = Depends(get_db)):
     """Min/max-downsampled samples. t0/t1 and returned t are seconds relative to run start."""
     r, _ = _run(db, c, run_id)
@@ -464,10 +472,7 @@ def run_data(run_id: uuid.UUID, channels: str, t0: float | None = None, t1: floa
     a = r.t_start_ns + int((t0 or 0) * 1e9)
     b = r.t_start_ns + int(t1 * 1e9) if t1 is not None else r.t_end_ns
     data = storage.downsample(r.id, ids, a, max(b, a + 1), max_points)
-    # JSONResponse directly: plain floats only, so FastAPI's per-element encoder (~10 ms per plot) is not needed
-    return JSONResponse({"t0": (a - r.t_start_ns) / 1e9, "t1": (b - r.t_start_ns) / 1e9, "channels": {
-        k: {"t": ((np.asarray(d["t_ns"], dtype=np.int64) - r.t_start_ns) / 1e9).tolist(), "min": d["min"],
-            "max": d["max"]} for k, d in data.items()}})
+    return series_response(request, (a - r.t_start_ns) / 1e9, (b - r.t_start_ns) / 1e9, r.t_start_ns, data)
 
 
 # ---------- connected data: assets, run metadata, home, search, fleet ----------

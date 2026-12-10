@@ -11,7 +11,7 @@ Measured numbers on real data, how they were measured, and how to size a server.
 | Ingest 1 GB of ULog | < 2 min on 8 cores | **85.1 s** | 4 genuine PX4 Flight Review logs (2-hour flights, 4 airframes), 1,249 MB, 285 M samples, uploaded together; worker limited to 8 CPUs; includes writing the min/max rollups (2026-12-02; was 65.3 s before rollups) |
 | Ingest one 314 MB ULog | n/a | 24.3 s | Same harness, one file (a single 1 GB file at this rate: about 78 s) |
 | Plot query, single user | < 300 ms | p50 39 ms, p95 63 ms | Real 2-hour PX4 flight (47.7 M samples), its 4 densest channels (7.6 M samples), random windows from full run to 0.1 %, 2,000 points |
-| Plot queries, many users at once | p95 < 300 ms | **8 users back to back: p95 208 ms, 70 queries/s**; server peaks at about 90 queries/s | See [Capacity](#capacity) |
+| Plot queries, many users at once | p95 < 300 ms | **16 users back to back: p95 251 ms, 123 queries/s** (8 users: p95 126 ms); server peaks at about 140 queries/s | See [Capacity](#capacity) (2026-12-10 ramp on a 67.7 M-sample real flight) |
 | File to first plot | < 30 s | Seconds for typical flight logs (a 4 MB log parses in about 1.5 s) | Import page |
 | Backup / restore drill | n/a | 55 s / 79 s for 1.5 GB raw and 185 M samples | `deploy/backup.py` |
 
@@ -55,12 +55,18 @@ What this means:
   delta codecs replaced aggregate states in Dec 2026).
 - **Storage per sample:** about 3.9 bytes (16 raw): timestamps Delta + ZSTD(3), values ZSTD(3). DoubleDelta, Gorilla
   and FPC were each measured on 50 M real samples and did not beat this by more than 2 %.
-- **Live latency:** a sample pushed over HTTP reaches watching browsers in about 10 ms (1 channel) to 17 ms (200
-  channels), median, on one laptop; watchers get it before it is stored. MAVLink / NMEA feeds stream to the screen every
+- **Live latency:** a sample pushed over HTTP reaches watching browsers in about 10 ms (1 channel) to 15 ms (200
+  channels), median, on one laptop; watchers get it before it is stored. Of that, the API spends about 4 ms (sign-in
+  check 1.9, parse + channel lookup 1.7, Redis 0.4); the rest is the Windows-to-Docker network on the test laptop. MAVLink / NMEA feeds stream to the screen every
   20 ms and store every 0.5 s.
 - **To carry more:** more CPU cores for ClickHouse (query cost is CPU), or ClickHouse replicas behind the API in the
   Helm deployment. `API_WORKERS` (default 8) sets API processes; raising it alone does not help once ClickHouse is
-  busy.
+  busy (16 workers: +3 % on the 2026-12-10 ramp). On the 16-core test laptop the whole stack plus the load generator
+  fill the physical cores at about 32 users; CPU time per query then triples (API 13 -> 49 ms, ClickHouse 24 -> 64 ms).
+- **Plot responses are binary for the web app** (`Accept: application/x-redline-series`, float64 columns): Python
+  formatting floats for JSON was 6 of the ~10 ms API CPU per plot. SDK and other clients get JSON as before.
+- **Compression:** nginx gzips JSON, CSV, JS and CSS (level 1): a 20-channel plot as JSON 1.31 -> 0.52 MB, the app
+  bundle 760 -> 269 KB. Matters on range links; no effect on LAN latency.
 
 ## How ingest scales
 

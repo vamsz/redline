@@ -43,7 +43,8 @@ def user(seed):
         w = DUR * (1.0, 0.1, 0.01, 0.001)[i % 4]; i += 1
         s = random.uniform(0, DUR - w)
         req = urllib.request.Request(f"{URL}&channels={IDS}&t0={s:.3f}&t1={s + w:.3f}",
-                                     headers={"authorization": f"Bearer {TOK}"})
+                                     headers={"authorization": f"Bearer {TOK}",  # as the web app asks
+                                              "accept": "application/json, application/x-redline-series"})
         t = time.perf_counter()
         try:
             with urllib.request.urlopen(req) as r:

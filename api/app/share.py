@@ -18,7 +18,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from . import security, storage
-from .access import _program, _run, _utc_start
+from .access import _program, _run, _utc_start, series_response
 from .auth import Ctx, ctx
 from .db import get_db
 from .models import AuditLog, Channel, Org, Run, Share, User
@@ -267,14 +267,7 @@ def shared_data(
     data = storage.downsample(
         r.id, [ch.id for ch in chans], r.t_start_ns + int(a * 1e9), r.t_start_ns + int(b * 1e9), max_points
     )
-    return {
-        "t0": a,
-        "t1": b,
-        "channels": {
-            k: {"t": [(t - r.t_start_ns) / 1e9 for t in d["t_ns"]], "min": d["min"], "max": d["max"]}
-            for k, d in data.items()
-        },
-    }
+    return series_response(request, a, b, r.t_start_ns, data)
 
 
 def _num(s: str) -> str:

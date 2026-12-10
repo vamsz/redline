@@ -1,9 +1,12 @@
 """Shared access rules: org scoping, program membership, role checks. Deny by default."""
 
+import json
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import HTTPException
+import numpy as np
+from fastapi import HTTPException, Request
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -11,6 +14,27 @@ from .auth import Ctx
 from .models import Program, ProgramMember, Run
 
 WRITE_ROLES = {"program_lead", "test_engineer"}
+SERIES_TYPE = "application/x-redline-series"
+
+
+def series_response(request: Request, t0: float, t1: float, start_ns: int, data: dict) -> Response:
+    """Plot data (storage.downsample output; t in s from start_ns) as JSON, or binary when the client asks for it.
+
+    Python formats each float for JSON one at a time: 6 of the ~10 ms API CPU per plot query (it caps how many
+    people can zoom at once). Binary: little-endian u32 header length, JSON header {t0, t1, channels: [[id, n]...]}
+    space-padded to a multiple of 8 bytes, then per channel n float64 t, n min, n max (web/src/auth.ts decodes it)."""
+    rel = {k: (np.asarray(d["t_ns"], dtype=np.int64) - start_ns) / 1e9 for k, d in data.items()}
+    if SERIES_TYPE not in request.headers.get("accept", ""):
+        # JSONResponse directly: plain floats only, so FastAPI's per-element encoder (~10 ms per plot) is not needed
+        return JSONResponse({"t0": t0, "t1": t1, "channels": {
+            k: {"t": rel[k].tolist(), "min": d["min"], "max": d["max"]} for k, d in data.items()}})
+    head = json.dumps({"t0": t0, "t1": t1, "channels": [[k, len(d["t_ns"])] for k, d in data.items()]}).encode()
+    head += b" " * (-(4 + len(head)) % 8)
+    body = [len(head).to_bytes(4, "little"), head]
+    for k, d in data.items():
+        body += [rel[k].astype("<f8").tobytes(), np.asarray(d["min"], "<f8").tobytes(),
+                 np.asarray(d["max"], "<f8").tobytes()]
+    return Response(b"".join(body), media_type=SERIES_TYPE)
 
 
 def _program(db: Session, c: Ctx, program_id: uuid.UUID) -> tuple[Program, str | None]:

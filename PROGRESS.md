@@ -2,6 +2,19 @@
 
 ## Current phase: P0–P12 done; ROS 2 bags added; 1 GB ULog re-measured → next: see 2026-12-01 (3)+(4) open items
 
+## 2026-12-10 (3) — Plots under load, compression, live breakdown
+- Plot query at every zoom on the 67.7 M-sample run: 7–46 ms (budget 300); through the proxy 22–88 ms (1–20 ch).
+- **Binary plot responses** for the web app (`access.series_response`, `Accept: application/x-redline-series`;
+  decoded in `web/src/auth.ts`): JSON float formatting was 6 of ~10 ms API CPU per plot. SDK keeps JSON. Test:
+  both formats carry identical numbers (`test_runs`).
+- **nginx gzip** (JSON/CSV/JS/CSS, level 1): 20-ch plot 1.31 -> 0.52 MB, app bundle 760 -> 269 KB.
+- Capacity ramp (back-to-back users): 16 users p95 340 -> 251 ms (now within budget), 123 q/s; 32 users 595 -> 411 ms.
+  32 users is the 16-core laptop's limit with the whole stack + load generator on it (CPU per query triples);
+  16 API workers +3 %, ClickHouse max_threads 2 +15 % q/s with the same p95 -> neither changed.
+- Live push -> screen 10/11/15 ms (1/20/200 ch); API share ~4 ms, rest is Windows-Docker networking: left alone.
+- Frontend: Cesium (4.7 MB) already lazy; main bundle cached forever, route splitting skipped.
+- `capacity.py` sends the web app's Accept header.
+
 ## 2026-12-10 (2) — Performance round 2: ingest -26 %, exports 1.8x
 - Measured on the real 300 MB PX4 log (67.7 M samples), in the worker container:
   | | before | after |

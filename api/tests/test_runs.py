@@ -1,9 +1,11 @@
 """Run upload/ingest/query on real recordings (testdata/real). MinIO + ClickHouse are in-memory fakes here;
 the real services are exercised end-to-end by deploy/smoke.py and the Playwright suites."""
 
+import json
 import uuid
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from app import storage, worker
@@ -142,6 +144,20 @@ def test_upload_ingest_query_flow(client, as_user, org, stores, ulog):
                    headers=lead).json()
     t = d["channels"][acc["id"]]["t"]
     assert t[0] == pytest.approx(113.0, abs=0.005) and t[-1] == pytest.approx(114.0, abs=0.005)  # relative s
+    # the web app's binary format (access.series_response) carries exactly the same numbers
+    two = ",".join([acc["id"], z["id"]])
+    js = client.get(f"/runs/{run['id']}/data?channels={two}", headers=lead).json()
+    b = client.get(f"/runs/{run['id']}/data?channels={two}",
+                   headers={**lead, "accept": "application/json, application/x-redline-series"})
+    assert b.headers["content-type"] == "application/x-redline-series"
+    n = int.from_bytes(b.content[:4], "little")
+    head, off = json.loads(b.content[4:4 + n]), 4 + n
+    assert off % 8 == 0 and (head["t0"], head["t1"]) == (js["t0"], js["t1"])
+    for cid, k in head["channels"]:
+        cols = np.frombuffer(b.content, "<f8", 3 * k, off).reshape(3, k).tolist()
+        off += 24 * k
+        assert cols == [js["channels"][cid][x] for x in ("t", "min", "max")] and k > 0
+    assert off == len(b.content)
 
     audit = [a["action"] for a in client.get("/audit", headers=as_user(org, "admin", "org_admin")).json()]
     assert "run.upload" in audit and "run.ingested" in audit
